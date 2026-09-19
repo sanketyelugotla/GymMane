@@ -994,6 +994,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       sessions.add(entry);
       sessions.sort((a, b) => a.date.compareTo(b.date));
       _computeSummaryHighlights(entry);
+      if (syncHealthConnect) unawaited(HealthSync.writeSession(entry));
     } else {
       summaryPrs = 0;
       summaryVsLast = null;

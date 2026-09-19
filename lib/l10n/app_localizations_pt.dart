@@ -1862,6 +1862,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get keepScreenOn => 'Manter o ecrã ligado durante o treino';
 
   @override
+  String get syncGoogleFit => 'Sync workouts to Google Fit';
+
+  @override
+  String get syncGoogleFitHint =>
+      'Finished workouts are written to Health Connect so Google Fit can count them toward Heart Points.';
+
+  @override
+  String get healthConnectMissing => 'Health Connect isn\'t installed. Install it to sync with Google Fit.';
+
+  @override
+  String get healthConnectDenied => 'Permission was not granted, so syncing stays off.';
+
+  @override
+  String get installAction => 'Install';
+
+  @override
   String get lockWorkout => 'Bloquear o ecrã';
 
   @override

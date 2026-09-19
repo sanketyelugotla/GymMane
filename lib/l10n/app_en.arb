@@ -642,6 +642,11 @@
 
   "autoAdvance": "Move on automatically",
   "keepScreenOn": "Keep the screen on while training",
+  "syncGoogleFit": "Sync workouts to Google Fit",
+  "syncGoogleFitHint": "Finished workouts are written to Health Connect so Google Fit can count them toward Heart Points.",
+  "healthConnectMissing": "Health Connect isn't installed. Install it to sync with Google Fit.",
+  "healthConnectDenied": "Permission was not granted, so syncing stays off.",
+  "installAction": "Install",
   "lockWorkout": "Lock the screen",
   "unlockWorkout": "Unlock",
   "lockedCaps": "LOCKED",

@@ -3362,6 +3362,36 @@ abstract class AppLocalizations {
   /// **'Keep the screen on while training'**
   String get keepScreenOn;
 
+  /// No description provided for @syncGoogleFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync workouts to Google Fit'**
+  String get syncGoogleFit;
+
+  /// No description provided for @syncGoogleFitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished workouts are written to Health Connect so Google Fit can count them toward Heart Points.'**
+  String get syncGoogleFitHint;
+
+  /// No description provided for @healthConnectMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Connect isn\'t installed. Install it to sync with Google Fit.'**
+  String get healthConnectMissing;
+
+  /// No description provided for @healthConnectDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission was not granted, so syncing stays off.'**
+  String get healthConnectDenied;
+
+  /// No description provided for @installAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get installAction;
+
   /// No description provided for @lockWorkout.
   ///
   /// In en, this message translates to:

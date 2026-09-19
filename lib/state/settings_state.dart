@@ -39,6 +39,7 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   bool alarmAllowed = true;
   int? alarmAskedAt;
   String language = 'en';
+  bool syncHealthConnect = false;
 
   Locale get locale => localeOf(language);
 
@@ -305,6 +306,12 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
 
   void toggleKeepScreenOn() {
     keepScreenOn = !keepScreenOn;
+    _persist();
+    notifyListeners();
+  }
+
+  void setHealthConnectSync(bool on) {
+    syncHealthConnect = on;
     _persist();
     notifyListeners();
   }

@@ -31,7 +31,7 @@ android {
 
     defaultConfig {
         applicationId = "com.gymmane.app"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName

@@ -21,6 +21,7 @@ import '../models/workout.dart';
 import '../services/alarm_store.dart';
 import '../services/beeper.dart';
 import '../services/exercise_match.dart';
+import '../services/health_sync.dart';
 import '../services/local_store.dart';
 import '../services/media_store.dart';
 import '../services/progress_reminder.dart';
@@ -175,6 +176,7 @@ class FitState extends FitCore
     autoWarmup
       ..clear()
       ..addAll(((data['warmup'] as List?) ?? const []).cast<String>());
+    syncHealthConnect = data['healthSync'] as bool? ?? false;
   }
 
   void _restoreLiveSession(Map<String, dynamic> data) {
@@ -340,6 +342,7 @@ class FitState extends FitCore
         'exRest': exerciseRest,
         'progress': progressStep,
         'warmup': autoWarmup.toList(),
+        'healthSync': syncHealthConnect,
         'repsOnly': repsOnly.toList(),
         'repsOnlyOff': repsOnlyOff.toList(),
         'sessions': sessions.map((s) => s.toJson()).toList(),
@@ -409,6 +412,7 @@ class FitState extends FitCore
     smartReminder = false;
     TrainReminder.instance.cancel();
     onboarded = false;
+    syncHealthConnect = false;
     strengthExerciseId = null;
     _photoBytes = null;
     _photoCacheKey = null;

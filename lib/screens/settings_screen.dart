@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:image_picker/image_picker.dart';
@@ -16,6 +17,7 @@ import '../models/profile.dart';
 import '../services/alarm_store.dart';
 import '../services/backup_zip.dart';
 import '../services/fitnotes_backup.dart';
+import '../services/health_sync.dart';
 import '../services/home_widget_bridge.dart';
 import '../services/rest_alarm.dart';
 import '../services/sqlite_reader.dart';
@@ -229,6 +231,13 @@ class SettingsScreen extends StatelessWidget {
                     child: _prefRow(gc, PhosphorIconsRegular.sun, t.keepScreenOn,
                         TinySwitch(on: fit.keepScreenOn)),
                   ),
+                  if (!kIsWeb && Platform.isAndroid)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _onToggleHealthSync(context),
+                      child: _prefRow(gc, PhosphorIconsRegular.heartbeat, t.syncGoogleFit,
+                          TinySwitch(on: fit.syncHealthConnect)),
+                    ),
                   _choiceRow(
                     context,
                     gc,
@@ -479,6 +488,32 @@ class SettingsScreen extends StatelessWidget {
     await SharePlus.instance.share(
       ShareParams(files: [XFile(file.path)], subject: 'GymMane workouts'),
     );
+  }
+
+  Future<void> _onToggleHealthSync(BuildContext context) async {
+    if (fit.syncHealthConnect) {
+      fit.setHealthConnectSync(false);
+      return;
+    }
+    if (!(await HealthSync.isAvailable())) {
+      if (!context.mounted) return;
+      final install = await askConfirm(
+        context,
+        title: t.syncGoogleFit,
+        body: t.healthConnectMissing,
+        confirmLabel: t.installAction,
+      );
+      if (install) await HealthSync.installHealthConnect();
+      return;
+    }
+    final granted = await HealthSync.requestAuthorization();
+    if (!context.mounted) return;
+    if (granted) {
+      fit.setHealthConnectSync(true);
+    } else {
+      showNotchToast(context, t.healthConnectDenied,
+          icon: PhosphorIconsFill.warningCircle, accent: context.gc.danger);
+    }
   }
 
   Future<void> _resetAll(BuildContext context) async {
