@@ -950,6 +950,42 @@ abstract class AppLocalizations {
   /// **'Rest day — nothing logged.'**
   String get restDay;
 
+  /// No description provided for @restDayLine1.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest day. Chill out.'**
+  String get restDayLine1;
+
+  /// No description provided for @restDaySub1.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss it already? Sneak in a workout anyway.'**
+  String get restDaySub1;
+
+  /// No description provided for @restDayLine2.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on the books today.'**
+  String get restDayLine2;
+
+  /// No description provided for @restDaySub2.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery counts too — but if you\'re itching, go for it.'**
+  String get restDaySub2;
+
+  /// No description provided for @restDayLine3.
+  ///
+  /// In en, this message translates to:
+  /// **'Off day. Enjoy it.'**
+  String get restDayLine3;
+
+  /// No description provided for @restDaySub3.
+  ///
+  /// In en, this message translates to:
+  /// **'Feeling restless? Start something anyway.'**
+  String get restDaySub3;
+
   /// No description provided for @delete.
   ///
   /// In en, this message translates to:

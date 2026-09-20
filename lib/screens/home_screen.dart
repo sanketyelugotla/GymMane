@@ -13,7 +13,9 @@ import '../widgets/glass.dart';
 import '../widgets/home_folder.dart';
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
+import '../widgets/weekly_plan_card.dart';
 import 'progress_screen.dart';
+import 'start_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -36,6 +38,10 @@ class HomeScreen extends StatelessWidget {
             _topBar(gc),
             const SizedBox(height: 20),
             _hero(context, gc),
+            const SizedBox(height: 14),
+            _heading(gc, t.routines, onMore: fit.goRoutines),
+            const SizedBox(height: 10),
+            WeeklyPlanCard(),
             const SizedBox(height: 14),
             _weekCard(context, gc),
             if (fit.photoDue) ...[
@@ -79,7 +85,7 @@ class HomeScreen extends StatelessWidget {
                   child: HomeFolder(
                     title: _tc(t.routines),
                     detail: t.routineCount(fit.routines.length),
-                    peek: const RoutinesPeek(),
+                    peek: RoutinesPeek(),
                     onTap: fit.goRoutines,
                   ),
                 ),
@@ -169,15 +175,23 @@ class HomeScreen extends StatelessWidget {
 
   Widget _hero(BuildContext context, GymColors gc) {
     final routine = fit.todayRoutine;
-    final focus = fit.suggestedFocus;
     final isRoutine = routine != null && routine.exerciseIds.isNotEmpty;
-    final label = isRoutine ? t.todaysRoutine : t.todaysFocus;
-    final title = isRoutine ? fit.routineTitle(routine) : focus.title;
-    final subtitle = isRoutine
-        ? t.exerciseCount(routine.exerciseIds.length)
-        : (fit.hasData
-            ? '${focus.subtitle} · ${t.exerciseCount(fit.getFilteredExercises(focus.muscles).length)}'
-            : t.firstSessionHint);
+    final isRestDay = !isRoutine && fit.hasData;
+    final label = isRoutine ? t.todaysRoutine : (isRestDay ? t.restDayShort : t.todaysFocus);
+    String title;
+    String subtitle;
+    if (isRoutine) {
+      title = fit.routineTitle(routine);
+      subtitle = t.exerciseCount(routine.exerciseIds.length);
+    } else if (isRestDay) {
+      final copy = _restDayCopy();
+      title = copy.$1;
+      subtitle = copy.$2;
+    } else {
+      final focus = fit.suggestedFocus;
+      title = focus.title;
+      subtitle = t.firstSessionHint;
+    }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(26),
@@ -220,9 +234,23 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label.toUpperCase(),
-                      style: AppTheme.f(10.5,
-                          weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+                  Row(
+                    children: [
+                      Text(label.toUpperCase(),
+                          style: AppTheme.f(10.5,
+                              weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+                      if (isRoutine) ...[
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => showStartSheet(context),
+                          child: Text(t.changeMedia.toUpperCase(),
+                              style: AppTheme.f(10.5,
+                                  weight: FontWeight.w700, color: gc.accent, letterSpacing: 1.4)),
+                        ),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: 9),
                   Padding(
                     padding: const EdgeInsets.only(right: 96),
@@ -251,6 +279,17 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  (String, String) _restDayCopy() {
+    final pairs = [
+      (t.restDayLine1, t.restDaySub1),
+      (t.restDayLine2, t.restDaySub2),
+      (t.restDayLine3, t.restDaySub3),
+    ];
+    final now = DateTime.now();
+    final dayOfYear = now.difference(DateTime(now.year)).inDays;
+    return pairs[dayOfYear % pairs.length];
   }
 
   Widget _weekCard(BuildContext context, GymColors gc) {

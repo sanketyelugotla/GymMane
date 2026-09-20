@@ -487,6 +487,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get restDay => 'Dia de descanso — nada registrado.';
 
   @override
+  String get restDayLine1 => 'Rest day. Chill out.';
+
+  @override
+  String get restDaySub1 => 'Miss it already? Sneak in a workout anyway.';
+
+  @override
+  String get restDayLine2 => 'Nothing on the books today.';
+
+  @override
+  String get restDaySub2 => 'Recovery counts too — but if you\'re itching, go for it.';
+
+  @override
+  String get restDayLine3 => 'Off day. Enjoy it.';
+
+  @override
+  String get restDaySub3 => 'Feeling restless? Start something anyway.';
+
+  @override
   String get delete => 'Excluir';
 
   @override

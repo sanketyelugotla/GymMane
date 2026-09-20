@@ -8,20 +8,26 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/ui_kit.dart';
+import '../widgets/weekly_plan_card.dart';
 
 void showStartSheet(BuildContext context, {DateTime? day}) {
   showAppSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (_) => StartSheet(day: day),
+    builder: (_) => StartSheet(day: day, rootContext: context),
   );
 }
 
 class StartSheet extends StatelessWidget {
-  const StartSheet({super.key, this.day});
+  const StartSheet({super.key, this.day, required this.rootContext});
 
   final DateTime? day;
+
+  /// The context of whoever called [showStartSheet] — stable across this
+  /// sheet's own pop, unlike this widget's own [build] context. Only needed
+  /// for opening another sheet (the day-plan picker) after this one closes.
+  final BuildContext rootContext;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +84,16 @@ class StartSheet extends StatelessWidget {
                   const SizedBox(height: 8),
                   _option(context, gc, PhosphorIconsRegular.person, t.chooseFocusOption,
                       () => fit.startWorkout(null, day)),
+                  if (day == null) ...[
+                    const SizedBox(height: 8),
+                    _option(
+                      context,
+                      gc,
+                      PhosphorIconsRegular.calendarDots,
+                      titleCase(t.setDay(t.weekday(DateTime.now().weekday))),
+                      () => pickRoutineForDay(rootContext, DateTime.now().weekday),
+                    ),
+                  ],
                 ],
               ),
             ),

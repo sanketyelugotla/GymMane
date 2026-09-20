@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
+import '../l10n/l10n.dart';
+import '../models/exercise.dart';
+import '../models/workout.dart';
+import '../state/fit_state.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import 'exercise_media.dart';
+import 'glass.dart';
+import 'svg_icon.dart';
+import 'ui_kit.dart';
+
+/// The 7-day "which routine runs on which weekday" list, shared by the
+/// Routines screen and the Home screen.
+class WeeklyPlanCard extends StatelessWidget {
+  const WeeklyPlanCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return SoftCard(
+      radius: 20,
+      borderColor: Colors.transparent,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: Column(children: [for (int i = 0; i < 7; i++) _dayRow(context, gc, i)]),
+    );
+  }
+
+  Widget _dayRow(BuildContext context, GymColors gc, int i) {
+    final weekday = i + 1;
+    final r = fit.routines.where((x) => x.id == fit.weeklyPlan[weekday]);
+    final assigned = r.isNotEmpty ? r.first : null;
+    final isToday = DateTime.now().weekday == weekday;
+    return GestureDetector(
+      onTap: () => assigned != null && assigned.exerciseIds.isNotEmpty
+          ? showDayPlanSheet(context, weekday, assigned)
+          : pickRoutineForDay(context, weekday),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Text(t.weekdayShort(weekday),
+                maxLines: 1,
+                softWrap: false,
+                style: AppTheme.f(14, weight: FontWeight.w600, color: isToday ? gc.ember : gc.text)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(assigned == null ? t.restDayShort : fit.routineTitle(assigned),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(14, weight: FontWeight.w500, color: assigned != null ? gc.text : gc.textTertiary)),
+            ),
+            const SizedBox(width: 8),
+            SvgPathIcon(Ic.chevronRight, size: 14, color: gc.textTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the "assign a routine to this weekday" sheet — a permanent change
+/// to [FitState.weeklyPlan], independent of starting a session today.
+void pickRoutineForDay(BuildContext context, int weekday) {
+  final gc = context.gc;
+  final routines = [
+    for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
+    ...fit.routinesInGroup(''),
+  ];
+  showAppSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheet) => Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.72),
+      padding: sheetPad(sheet),
+      decoration: BoxDecoration(
+        color: gc.bgRaised,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetHandle(),
+          const SizedBox(height: 16),
+          SheetTitle(titleCase(t.setDay(t.weekday(weekday).toUpperCase()))),
+          const SizedBox(height: 14),
+          Flexible(
+            child: OptionGroup(
+              scroll: true,
+              [
+                OptionItem(
+                  t.newRoutine,
+                  icon: PhosphorIconsRegular.plusCircle,
+                  onTap: () {
+                    final id = fit.createRoutine();
+                    fit.assignRoutineToDay(weekday, id);
+                    Navigator.pop(sheet);
+                    fit.openRoutine(id);
+                  },
+                ),
+                OptionItem(
+                  t.restDayShort,
+                  icon: PhosphorIconsRegular.moonStars,
+                  selected: fit.weeklyPlan[weekday] == null,
+                  onTap: () {
+                    fit.assignRoutineToDay(weekday, null);
+                    Navigator.pop(sheet);
+                  },
+                ),
+                for (final r in routines)
+                  OptionItem(
+                    fit.routineTitle(r),
+                    detail: r.group.isEmpty ? null : r.group,
+                    selected: fit.weeklyPlan[weekday] == r.id,
+                    onTap: () {
+                      fit.assignRoutineToDay(weekday, r.id);
+                      Navigator.pop(sheet);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Shows what's actually planned for a weekday that already has a routine
+/// assigned — its exercise list, plus quick actions to edit or start it.
+void showDayPlanSheet(BuildContext context, int weekday, Routine routine) {
+  final gc = context.gc;
+  final exercises = fit.routineExercises(routine);
+  showAppSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheet) => Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.82),
+      padding: sheetPad(sheet),
+      decoration: BoxDecoration(
+        color: gc.bgRaised,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetHandle(),
+          const SizedBox(height: 16),
+          SheetTitle(fit.routineTitle(routine),
+              subtitle: '${titleCase(t.weekday(weekday))} · ${t.exerciseCount(exercises.length)}'),
+          const SizedBox(height: 14),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final ex in exercises) _exerciseRow(gc, routine, ex),
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      pickRoutineForDay(context, weekday);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(titleCase(t.setDay(t.weekday(weekday))),
+                          textAlign: TextAlign.center,
+                          style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            GhostButton(
+              label: t.editEntry,
+              icon: PhosphorIconsRegular.pencilSimple,
+              onTap: () {
+                Navigator.pop(sheet);
+                fit.openRoutine(routine.id);
+              },
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: PrimaryButton(
+                label: t.startWorkout,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  fit.startRoutine(routine);
+                },
+              ),
+            ),
+          ]),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _exerciseRow(GymColors gc, Routine routine, Exercise ex) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(children: [
+      SizedBox(width: 40, child: ExerciseMedia(ex: ex, height: 40, radius: 10, bordered: false)),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(exerciseName(ex),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text)),
+      ),
+      const SizedBox(width: 8),
+      Text(t.setCount(fit.routineSets(routine, ex.id)),
+          style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary)),
+    ]),
+  );
+}

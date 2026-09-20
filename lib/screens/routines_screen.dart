@@ -11,8 +11,8 @@ import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/routine_folder.dart';
-import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
+import '../widgets/weekly_plan_card.dart';
 import 'plan_import_sheet.dart';
 
 class RoutinesScreen extends StatelessWidget {
@@ -58,12 +58,7 @@ class RoutinesScreen extends StatelessWidget {
             const SizedBox(height: 22),
             Text(t.weeklyPlan, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 1.5)),
             const SizedBox(height: 10),
-            SoftCard(
-              radius: 20,
-              borderColor: Colors.transparent,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Column(children: [for (int i = 0; i < 7; i++) _dayRow(context, gc, i)]),
-            ),
+            WeeklyPlanCard(),
             const SizedBox(height: 26),
             Text(t.yourRoutines, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 1.5)),
             const SizedBox(height: 10),
@@ -282,38 +277,6 @@ class RoutinesScreen extends StatelessWidget {
     );
   }
 
-  Widget _dayRow(BuildContext context, GymColors gc, int i) {
-    final weekday = i + 1;
-    final r = fit.routines.where((x) => x.id == fit.weeklyPlan[weekday]);
-    final assigned = r.isNotEmpty ? r.first : null;
-    final isToday = DateTime.now().weekday == weekday;
-    return GestureDetector(
-      onTap: () => _pickRoutine(context, weekday),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Text(t.weekdayShort(weekday),
-                maxLines: 1,
-                softWrap: false,
-                style: AppTheme.f(14, weight: FontWeight.w600, color: isToday ? gc.ember : gc.text)),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(assigned == null ? t.restDayShort : fit.routineTitle(assigned),
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(14, weight: FontWeight.w500, color: assigned != null ? gc.text : gc.textTertiary)),
-            ),
-            const SizedBox(width: 8),
-            SvgPathIcon(Ic.chevronRight, size: 14, color: gc.textTertiary),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _groupHeader(GymColors gc, String name, int count) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8, left: 4),
@@ -406,60 +369,4 @@ class RoutinesScreen extends StatelessWidget {
     );
   }
 
-  void _pickRoutine(BuildContext context, int weekday) {
-    final gc = context.gc;
-    final routines = [
-      for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
-      ...fit.routinesInGroup(''),
-    ];
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheet) => Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.72),
-        padding: sheetPad(sheet),
-        decoration: BoxDecoration(
-          color: gc.bgRaised,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: 16),
-            SheetTitle(titleCase(t.setDay(t.weekday(weekday).toUpperCase()))),
-            const SizedBox(height: 14),
-            Flexible(
-              child: OptionGroup(
-                scroll: true,
-                [
-                  OptionItem(
-                    t.restDayShort,
-                    icon: PhosphorIconsRegular.moonStars,
-                    selected: fit.weeklyPlan[weekday] == null,
-                    onTap: () {
-                      fit.assignRoutineToDay(weekday, null);
-                      Navigator.pop(sheet);
-                    },
-                  ),
-                  for (final r in routines)
-                    OptionItem(
-                      fit.routineTitle(r),
-                      detail: r.group.isEmpty ? null : r.group,
-                      selected: fit.weeklyPlan[weekday] == r.id,
-                      onTap: () {
-                        fit.assignRoutineToDay(weekday, r.id);
-                        Navigator.pop(sheet);
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
