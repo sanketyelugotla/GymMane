@@ -1047,5 +1047,6 @@
   "logMeasuresAction": "Körpermaße",
   "bodyNoneYet": "Noch nichts eingetragen",
   "measuresTracked": "{n, plural, =1{1 Maß} other{{n} Maße}}",
-  "logAction": "Loggen"
+  "logAction": "Loggen",
+  "gamificationSetting": "Medaillen und Stufen"
 }

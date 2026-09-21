@@ -127,9 +127,8 @@ class FitState extends FitCore
     _seedCalculatorsFromProfile();
     _loading = false;
     refreshAwards(silent: true);
-    pendingAwards
-      ..clear()
-      ..addAll(unseenAwards);
+    pendingAwards.clear();
+    if (gamification) pendingAwards.addAll(unseenAwards);
     notifyListeners();
   }
 
@@ -166,6 +165,7 @@ class FitState extends FitCore
     autoAdvance = data['autoAdvance'] as bool? ?? true;
     keepScreenOn = data['keepAwake'] as bool? ?? true;
     startCountdown = data['countdown'] as bool? ?? true;
+    gamification = data['gamify'] as bool? ?? true;
     logRpe = data['rpe'] as bool? ?? false;
     effortScale = data['effort'] == 'rir' ? 'rir' : 'rpe';
     trainReminderMin = (data['trainAt'] as num?)?.toInt();
@@ -325,6 +325,7 @@ class FitState extends FitCore
         'autoAdvance': autoAdvance,
         'keepAwake': keepScreenOn,
         'countdown': startCountdown,
+        'gamify': gamification,
         'rpe': logRpe,
         'effort': effortScale,
         'demo': demoSize,
@@ -413,6 +414,7 @@ class FitState extends FitCore
     showFocus = true;
     autoAdvance = true;
     startCountdown = true;
+    gamification = true;
     logRpe = false;
     effortScale = 'rpe';
     trainReminderMin = null;
@@ -569,6 +571,7 @@ class FitState extends FitCore
   int applyTemplate(ProgramTemplate template) {
     final planWasEmpty = weeklyPlan.isEmpty;
     var made = 0;
+    final sameDay = <String, String>{};
     for (final day in template.days) {
       final ids = <String, int>{};
       for (final (name, sets) in day.exercises) {
@@ -577,7 +580,14 @@ class FitState extends FitCore
         ids[ex.id] = sets;
       }
       if (ids.isEmpty) continue;
+      final key = '${day.name}|${ids.entries.map((e) => '${e.key}:${e.value}').join(',')}';
+      final twin = sameDay[key];
+      if (twin != null) {
+        if (planWasEmpty && day.weekday != null) weeklyPlan[day.weekday!] = twin;
+        continue;
+      }
       final id = createRoutine(day.name);
+      sameDay[key] = id;
       setRoutineGroup(id, template.name);
       for (final entry in ids.entries) {
         toggleRoutineExercise(id, entry.key);

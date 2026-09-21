@@ -1027,5 +1027,6 @@
   "logMeasuresAction": "Misure corporee",
   "bodyNoneYet": "Ancora niente registrato",
   "measuresTracked": "{n, plural, =1{1 misura} other{{n} misure}}",
-  "logAction": "Registra"
+  "logAction": "Registra",
+  "gamificationSetting": "Medaglie e livelli"
 }

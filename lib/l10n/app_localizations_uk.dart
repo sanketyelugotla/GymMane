@@ -3104,4 +3104,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get logAction => 'Записати';
+
+  @override
+  String get gamificationSetting => 'Медалі та рівні';
 }

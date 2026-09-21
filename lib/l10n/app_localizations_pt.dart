@@ -3093,4 +3093,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get logAction => 'Registrar';
+
+  @override
+  String get gamificationSetting => 'Medalhas e níveis';
 }

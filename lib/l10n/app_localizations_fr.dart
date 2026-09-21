@@ -3105,4 +3105,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get logAction => 'Noter';
+
+  @override
+  String get gamificationSetting => 'Médailles et niveaux';
 }

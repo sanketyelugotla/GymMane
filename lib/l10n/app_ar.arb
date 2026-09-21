@@ -1179,5 +1179,6 @@
   "logMeasuresAction": "قياسات الجسم",
   "bodyNoneYet": "لا شيء مسجّل بعد",
   "measuresTracked": "{n, plural, =1{قياس واحد} other{{n} قياسات}}",
-  "logAction": "تسجيل"
+  "logAction": "تسجيل",
+  "gamificationSetting": "الميداليات والمستويات"
 }

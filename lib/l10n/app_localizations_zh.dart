@@ -2963,6 +2963,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get logAction => '记录';
+
+  @override
+  String get gamificationSetting => '勋章和等级';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -5913,4 +5916,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get logAction => '記錄';
+
+  @override
+  String get gamificationSetting => '獎牌和等級';
 }

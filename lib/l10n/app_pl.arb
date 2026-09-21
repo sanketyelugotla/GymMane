@@ -1179,5 +1179,6 @@
   "logMeasuresAction": "Wymiary ciała",
   "bodyNoneYet": "Jeszcze nic nie zapisano",
   "measuresTracked": "{n, plural, =1{1 wymiar} few{{n} wymiary} other{{n} wymiarów}}",
-  "logAction": "Zapisz"
+  "logAction": "Zapisz",
+  "gamificationSetting": "Medale i poziomy"
 }

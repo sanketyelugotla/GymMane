@@ -939,5 +939,6 @@
   "logMeasuresAction": "身体围度",
   "bodyNoneYet": "还没有记录",
   "measuresTracked": "{n, plural, =1{1 项} other{{n} 项}}",
-  "logAction": "记录"
+  "logAction": "记录",
+  "gamificationSetting": "勋章和等级"
 }

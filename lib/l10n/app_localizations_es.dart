@@ -3092,4 +3092,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logAction => 'Anotar';
+
+  @override
+  String get gamificationSetting => 'Medallas y niveles';
 }

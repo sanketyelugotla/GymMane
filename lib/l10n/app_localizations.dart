@@ -5545,6 +5545,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log'**
   String get logAction;
+
+  /// No description provided for @gamificationSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Medals and levels'**
+  String get gamificationSetting;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

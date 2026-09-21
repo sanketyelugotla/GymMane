@@ -1075,5 +1075,6 @@
   "bodyNoneYet": "Nothing logged yet",
   "measuresTracked": "{n, plural, =1{1 tracked} other{{n} tracked}}",
   "@measuresTracked": {"placeholders": {"n": {"type": "int"}}},
-  "logAction": "Log"
+  "logAction": "Log",
+  "gamificationSetting": "Medals and levels"
 }

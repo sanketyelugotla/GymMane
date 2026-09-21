@@ -3017,4 +3017,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get logAction => '기록';
+
+  @override
+  String get gamificationSetting => '메달과 레벨';
 }

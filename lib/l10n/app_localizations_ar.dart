@@ -3086,4 +3086,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get logAction => 'تسجيل';
+
+  @override
+  String get gamificationSetting => 'الميداليات والمستويات';
 }

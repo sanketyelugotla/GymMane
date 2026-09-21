@@ -3186,4 +3186,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get logAction => 'Записать';
+
+  @override
+  String get gamificationSetting => 'Медали и уровни';
 }

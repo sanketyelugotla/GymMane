@@ -3002,4 +3002,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get logAction => '記録';
+
+  @override
+  String get gamificationSetting => 'メダルとレベル';
 }

@@ -3100,4 +3100,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get logAction => 'Loggen';
+
+  @override
+  String get gamificationSetting => 'Medailles en niveaus';
 }

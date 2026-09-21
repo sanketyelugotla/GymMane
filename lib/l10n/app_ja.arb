@@ -1179,5 +1179,6 @@
   "logMeasuresAction": "体のサイズ",
   "bodyNoneYet": "まだ記録なし",
   "measuresTracked": "{n, plural, =1{1 項目} other{{n} 項目}}",
-  "logAction": "記録"
+  "logAction": "記録",
+  "gamificationSetting": "メダルとレベル"
 }

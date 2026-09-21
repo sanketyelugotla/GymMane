@@ -1179,5 +1179,6 @@
   "logMeasuresAction": "Vücut ölçüleri",
   "bodyNoneYet": "Henüz kayıt yok",
   "measuresTracked": "{n, plural, =1{1 ölçü} other{{n} ölçü}}",
-  "logAction": "Kaydet"
+  "logAction": "Kaydet",
+  "gamificationSetting": "Madalyalar ve seviyeler"
 }

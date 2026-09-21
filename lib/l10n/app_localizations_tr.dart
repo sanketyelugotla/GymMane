@@ -3095,4 +3095,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get logAction => 'Kaydet';
+
+  @override
+  String get gamificationSetting => 'Madalyalar ve seviyeler';
 }

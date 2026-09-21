@@ -1179,5 +1179,6 @@
   "logMeasuresAction": "신체 치수",
   "bodyNoneYet": "아직 기록 없음",
   "measuresTracked": "{n, plural, =1{1개 항목} other{{n}개 항목}}",
-  "logAction": "기록"
+  "logAction": "기록",
+  "gamificationSetting": "메달과 레벨"
 }

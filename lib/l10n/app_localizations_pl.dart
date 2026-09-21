@@ -3106,4 +3106,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get logAction => 'Zapisz';
+
+  @override
+  String get gamificationSetting => 'Medale i poziomy';
 }
