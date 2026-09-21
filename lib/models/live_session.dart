@@ -78,6 +78,9 @@ class WorkoutSession {
   int? summarySets;
   int? summaryDuration;
 
+  /// Exercises whose volume record was already celebrated this session.
+  final Set<String> volumePrShown = {};
+
   int? get restRemaining {
     final frozen = restFrozen;
     if (frozen != null) return frozen;
@@ -103,6 +106,7 @@ class WorkoutSession {
         'sv': summaryVolume,
         'ss': summarySets,
         'sd': summaryDuration,
+        if (volumePrShown.isNotEmpty) 'vp': volumePrShown.toList(),
       };
 
   factory WorkoutSession.fromJson(Map<String, dynamic> j) => WorkoutSession()
@@ -116,5 +120,6 @@ class WorkoutSession {
     ..restFrozen = (j['rf'] as num?)?.toInt()
     ..summaryVolume = (j['sv'] as num?)?.toInt()
     ..summarySets = (j['ss'] as num?)?.toInt()
-    ..summaryDuration = (j['sd'] as num?)?.toInt();
+    ..summaryDuration = (j['sd'] as num?)?.toInt()
+    ..volumePrShown.addAll(((j['vp'] as List?) ?? const []).cast<String>());
 }

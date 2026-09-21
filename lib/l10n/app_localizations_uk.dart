@@ -3028,4 +3028,80 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get addWeekWidget => 'Додати віджет тижня';
+
+  @override
+  String get unitsForExercise => 'Одиниці ваги';
+
+  @override
+  String get unitsForExerciseHint =>
+      'Записуйте цю вправу в кг або фунтах — як написано на дисках у вашому залі. Запам\'ятовується для кожної вправи.';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return 'За замовчуванням ($unit)';
+  }
+
+  @override
+  String get prKindWeight => 'Новий рекорд ваги';
+
+  @override
+  String get prKindOneRm => 'Новий рекорд сили';
+
+  @override
+  String get prKindReps => 'Новий рекорд повторень';
+
+  @override
+  String get prKindVolume => 'Новий рекорд об\'єму';
+
+  @override
+  String prWas(String value) {
+    return 'було $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return 'з $date';
+  }
+
+  @override
+  String get prCheer1 => 'Ви ще ніколи не були такими сильними.';
+
+  @override
+  String get prCheer2 => 'Прогрес, який відчувається. Продовжуйте.';
+
+  @override
+  String get prCheer3 => 'Колишній ви щойно програв.';
+
+  @override
+  String get prCheer4 => 'Ось що дає постійність.';
+
+  @override
+  String get prCheer5 => 'Нова стеля. Піднімемо її знову.';
+
+  @override
+  String get bodySection => 'Тіло';
+
+  @override
+  String get logWeightAction => 'Записати вагу тіла';
+
+  @override
+  String get logMeasuresAction => 'Заміри тіла';
+
+  @override
+  String get bodyNoneYet => 'Поки нічого не записано';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n замірів',
+      few: '$n заміри',
+      one: '1 замір',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => 'Записати';
 }

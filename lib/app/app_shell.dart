@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,6 +39,7 @@ import '../widgets/award_celebration.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
+import '../widgets/pr_popup.dart';
 import '../widgets/start_countdown.dart';
 
 class AppShell extends StatefulWidget {
@@ -78,6 +78,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   String? _incoming;
   bool _scrolled = false;
   int _restTick = fit.restDoneTick;
+  int _prTick = fit.prTick;
+  double _swipeDx = 0;
 
   @override
   void initState() {
@@ -87,6 +89,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     fit.addListener(_queueCelebration);
     fit.addListener(_offerIncoming);
     fit.addListener(_restOver);
+    fit.addListener(_newPr);
     _queueCelebration();
     IncomingShare.listen(_receive);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -126,6 +129,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
+  void _newPr() {
+    if (fit.prTick == _prTick) return;
+    _prTick = fit.prTick;
+    final pr = fit.lastPr;
+    if (!mounted || pr == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showPrPopup(context, pr);
+    });
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
     final scrolled = n.metrics.pixels > 6;
@@ -135,6 +148,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    fit.removeListener(_newPr);
     fit.removeListener(_restOver);
     fit.removeListener(_offerIncoming);
     fit.removeListener(_queueCelebration);
@@ -224,7 +238,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom),
                     child: NotificationListener<ScrollNotification>(
                       onNotification: _onScroll,
-                      child: _animatedScreen(),
+                      child: _swipeTabs(_animatedScreen()),
                     ),
                   ),
                 ),
@@ -281,6 +295,33 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         confirmLabel: t.discard,
       );
 
+  static const _swipeFlick = 450.0;
+  static const _swipeReach = 72.0;
+
+  // A sideways flick on one of the four main screens moves to the neighbouring
+  // tab. Horizontal scrollers inside a screen keep their own drags: they sit
+  // deeper in the tree, so the gesture arena hands the drag to them first.
+  Widget _swipeTabs(Widget child) {
+    if (!fit.showNav) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (_) => _swipeDx = 0,
+      onHorizontalDragUpdate: (d) => _swipeDx += d.delta.dx,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        final flick = v.abs() > _swipeFlick;
+        if (!flick && _swipeDx.abs() < _swipeReach) return;
+        final toLeft = flick ? v < 0 : _swipeDx < 0;
+        final i = _NavBarState._routes.indexOf(fit.route);
+        final to = i + (toLeft ? 1 : -1);
+        if (i < 0 || to < 0 || to >= _NavBarState._routes.length) return;
+        HapticFeedback.selectionClick();
+        _NavBarState.goTab(to);
+      },
+      child: child,
+    );
+  }
+
   Widget _animatedScreen() {
     final route = fit.route;
     if (route != _lastRoute) {
@@ -296,33 +337,22 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final dir = _forward ? 1.0 : -1.0;
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 380),
-      switchInCurve: const Interval(0.3, 1, curve: Curves.easeOutCubic),
-      switchOutCurve: const Interval(0.7, 1, curve: Curves.easeInCubic),
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
+      switchOutCurve: const Interval(0.65, 1, curve: Curves.easeInCubic),
       transitionBuilder: (child, animation) {
         final incoming = (child.key as ValueKey?)?.value == fit.route;
-        return AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder: (_, inner) {
-            final v = animation.value.clamp(0.0, 1.0);
-            final away = 1 - v;
-            final shift = sideways
-                ? Offset((incoming ? 26 : -18) * dir * away, 0)
-                : Offset(0, incoming ? 22 * dir * away : -8 * dir * away);
-            final blur = 10 * away;
-            return Opacity(
-              opacity: v,
-              child: ImageFiltered(
-                enabled: blur > 0.25,
-                imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur, tileMode: TileMode.decal),
-                child: Transform.translate(
-                  offset: shift,
-                  child: Transform.scale(scale: incoming ? 1 + 0.03 * away : 1 - 0.04 * away, child: inner),
-                ),
-              ),
-            );
-          },
+        // Fade and slide are layer-only ops on a raster-cached screen; no
+        // per-frame blur or repaint of the whole page.
+        final slide = Tween<Offset>(
+          begin: sideways
+              ? Offset((incoming ? 0.06 : -0.04) * dir, 0)
+              : Offset(0, incoming ? 0.03 * dir : -0.012 * dir),
+          end: Offset.zero,
+        ).animate(animation);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(position: slide, child: RepaintBoundary(child: child)),
         );
       },
       layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -436,7 +466,9 @@ class _NavBarState extends State<_NavBar> {
         _ => 3 * _iw + 4 * _gap + _fabW,
       };
 
-  void _go(int i) => [fit.goHome, fit.goProgress, fit.goExercises, fit.goSettings][i]();
+  static void goTab(int i) => [fit.goHome, fit.goProgress, fit.goExercises, fit.goSettings][i]();
+
+  void _go(int i) => goTab(i);
 
   int _nearest(double x) {
     var best = 0;

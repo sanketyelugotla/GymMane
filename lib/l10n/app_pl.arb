@@ -1158,5 +1158,26 @@
   "effortHint": "RPE: 10 to brak sił na kolejne powtórzenie, 8 to jeszcze dwa w zapasie. RIR liczy powtórzenia, które zostały. Jeśli seria go ma, szacowany 1RM korzysta z tabeli RPE.",
   "rirTitle": "ZAPAS (RIR)",
   "rirHint": "0 to brak sił na kolejne powtórzenie, 2 to jeszcze dwa w zapasie.",
-  "addWeekWidget": "Dodaj widżet tygodnia"
+  "addWeekWidget": "Dodaj widżet tygodnia",
+
+  "unitsForExercise": "Jednostka ciężaru",
+  "unitsForExerciseHint": "Zapisuj to ćwiczenie w kg lub lb, zależnie od talerzy na siłowni. Zapamiętane dla każdego ćwiczenia.",
+  "unitsAppDefault": "Domyślnie ({unit})",
+  "prKindWeight": "Nowy rekord ciężaru",
+  "prKindOneRm": "Nowy rekord siły",
+  "prKindReps": "Nowy rekord powtórzeń",
+  "prKindVolume": "Nowy rekord objętości",
+  "prWas": "było {value}",
+  "prSince": "od {date}",
+  "prCheer1": "Nigdy nie byłeś tak silny.",
+  "prCheer2": "Postęp, który czuć. Dokładaj dalej.",
+  "prCheer3": "Dawny ty właśnie przegrał.",
+  "prCheer4": "Tak wygląda konsekwencja.",
+  "prCheer5": "Nowy sufit. Podnieśmy go znowu.",
+  "bodySection": "Ciało",
+  "logWeightAction": "Zapisz masę ciała",
+  "logMeasuresAction": "Wymiary ciała",
+  "bodyNoneYet": "Jeszcze nic nie zapisano",
+  "measuresTracked": "{n, plural, =1{1 wymiar} few{{n} wymiary} other{{n} wymiarów}}",
+  "logAction": "Zapisz"
 }

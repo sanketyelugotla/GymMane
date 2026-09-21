@@ -3016,4 +3016,74 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addWeekWidget => 'إضافة أداة الأسبوع';
+
+  @override
+  String get unitsForExercise => 'وحدة الوزن';
+
+  @override
+  String get unitsForExerciseHint =>
+      'سجّل هذا التمرين بالكيلوغرام أو الرطل حسب أقراص ناديك. يُحفظ لكل تمرين على حدة.';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return 'افتراضي التطبيق ($unit)';
+  }
+
+  @override
+  String get prKindWeight => 'رقم قياسي جديد في الوزن';
+
+  @override
+  String get prKindOneRm => 'رقم قياسي جديد في القوة';
+
+  @override
+  String get prKindReps => 'رقم قياسي جديد في التكرارات';
+
+  @override
+  String get prKindVolume => 'رقم قياسي جديد في الحجم';
+
+  @override
+  String prWas(String value) {
+    return 'كان $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return 'منذ $date';
+  }
+
+  @override
+  String get prCheer1 => 'أنت الآن في أقوى حالاتك على الإطلاق.';
+
+  @override
+  String get prCheer2 => 'تقدّم تشعر به. واصل البناء.';
+
+  @override
+  String get prCheer3 => 'لقد تفوّقت على نفسك السابقة.';
+
+  @override
+  String get prCheer4 => 'هكذا يبدو الالتزام.';
+
+  @override
+  String get prCheer5 => 'سقف جديد. لنرفعه من جديد.';
+
+  @override
+  String get bodySection => 'الجسم';
+
+  @override
+  String get logWeightAction => 'تسجيل وزن الجسم';
+
+  @override
+  String get logMeasuresAction => 'قياسات الجسم';
+
+  @override
+  String get bodyNoneYet => 'لا شيء مسجّل بعد';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n قياسات', one: 'قياس واحد');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => 'تسجيل';
 }

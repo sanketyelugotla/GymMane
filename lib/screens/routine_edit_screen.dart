@@ -769,7 +769,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     final labels = switch (mode) {
       'cardio' => [t.distanceCol(fit.distanceUnit.toUpperCase()), t.timeCol],
       'time' => [t.timeCol, if (!repsOnly) t.weightCol(fit.units.toUpperCase())],
-      _ => [t.repsCol, if (!repsOnly) t.weightCol(fit.units.toUpperCase())],
+      _ => [if (!repsOnly) t.weightCol(fit.units.toUpperCase()), t.repsCol],
     };
     final style = AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1);
     return Row(children: [
@@ -882,7 +882,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     final cells = switch (mode) {
       'cardio' => [distance, time],
       'time' => [time, if (!repsOnly) weight],
-      _ => [reps, if (!repsOnly) weight],
+      _ => [if (!repsOnly) weight, reps],
     };
     final tag = setKindTag(p.kind);
     return Padding(

@@ -2894,6 +2894,75 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get addWeekWidget => '添加本周小组件';
+
+  @override
+  String get unitsForExercise => '重量单位';
+
+  @override
+  String get unitsForExerciseHint => '按健身房杠铃片的标注，用 kg 或 lb 记录这个动作。每个动作单独记住。';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return '应用默认 ($unit)';
+  }
+
+  @override
+  String get prKindWeight => '重量新纪录';
+
+  @override
+  String get prKindOneRm => '力量新纪录';
+
+  @override
+  String get prKindReps => '次数新纪录';
+
+  @override
+  String get prKindVolume => '容量新纪录';
+
+  @override
+  String prWas(String value) {
+    return '此前 $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return '自 $date';
+  }
+
+  @override
+  String get prCheer1 => '这是你有史以来最强的状态。';
+
+  @override
+  String get prCheer2 => '看得见的进步。继续堆。';
+
+  @override
+  String get prCheer3 => '过去的你刚刚被超越。';
+
+  @override
+  String get prCheer4 => '坚持就是这个样子。';
+
+  @override
+  String get prCheer5 => '新的上限。再往上抬。';
+
+  @override
+  String get bodySection => '身体';
+
+  @override
+  String get logWeightAction => '记录体重';
+
+  @override
+  String get logMeasuresAction => '身体围度';
+
+  @override
+  String get bodyNoneYet => '还没有记录';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 项', one: '1 项');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => '记录';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -5775,4 +5844,73 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get addWeekWidget => '新增本週小工具';
+
+  @override
+  String get unitsForExercise => '重量單位';
+
+  @override
+  String get unitsForExerciseHint => '依健身房槓片的標示，用 kg 或 lb 記錄這個動作。每個動作各自記住。';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return '應用程式預設 ($unit)';
+  }
+
+  @override
+  String get prKindWeight => '重量新紀錄';
+
+  @override
+  String get prKindOneRm => '力量新紀錄';
+
+  @override
+  String get prKindReps => '次數新紀錄';
+
+  @override
+  String get prKindVolume => '總量新紀錄';
+
+  @override
+  String prWas(String value) {
+    return '先前 $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return '自 $date';
+  }
+
+  @override
+  String get prCheer1 => '這是你有史以來最強的狀態。';
+
+  @override
+  String get prCheer2 => '感受得到的進步。繼續堆疊。';
+
+  @override
+  String get prCheer3 => '過去的你剛剛被超越。';
+
+  @override
+  String get prCheer4 => '堅持就是這個樣子。';
+
+  @override
+  String get prCheer5 => '新的上限。再往上抬。';
+
+  @override
+  String get bodySection => '身體';
+
+  @override
+  String get logWeightAction => '記錄體重';
+
+  @override
+  String get logMeasuresAction => '身體圍度';
+
+  @override
+  String get bodyNoneYet => '還沒有記錄';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 項', one: '1 項');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => '記錄';
 }

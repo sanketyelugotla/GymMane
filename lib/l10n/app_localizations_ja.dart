@@ -2933,4 +2933,73 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get addWeekWidget => '今週のウィジェットを追加';
+
+  @override
+  String get unitsForExercise => '重量の単位';
+
+  @override
+  String get unitsForExerciseHint => 'この種目はジムのプレート表記に合わせて kg でも lb でも記録できます。種目ごとに記憶されます。';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return 'アプリの既定 ($unit)';
+  }
+
+  @override
+  String get prKindWeight => '重量の新記録';
+
+  @override
+  String get prKindOneRm => '筋力の新記録';
+
+  @override
+  String get prKindReps => '回数の新記録';
+
+  @override
+  String get prKindVolume => 'ボリュームの新記録';
+
+  @override
+  String prWas(String value) {
+    return '以前 $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return '$date から';
+  }
+
+  @override
+  String get prCheer1 => '今までで一番強くなった。';
+
+  @override
+  String get prCheer2 => '実感できる進歩。積み重ねよう。';
+
+  @override
+  String get prCheer3 => '過去の自分を超えた。';
+
+  @override
+  String get prCheer4 => '続けてきた成果だ。';
+
+  @override
+  String get prCheer5 => '新しい天井。また上げよう。';
+
+  @override
+  String get bodySection => '体';
+
+  @override
+  String get logWeightAction => '体重を記録';
+
+  @override
+  String get logMeasuresAction => '体のサイズ';
+
+  @override
+  String get bodyNoneYet => 'まだ記録なし';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 項目', one: '1 項目');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => '記録';
 }

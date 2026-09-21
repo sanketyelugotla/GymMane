@@ -1158,5 +1158,26 @@
   "effortHint": "RPE : 10, c'est ne plus pouvoir en faire une ; 8, qu'il en restait deux. Le RIR compte les répétitions qu'il te restait. Si la série en a un, le 1RM estimé utilise la table RPE.",
   "rirTitle": "RÉSERVE (RIR)",
   "rirHint": "0, c'est ne plus pouvoir en faire une ; 2, qu'il en restait deux.",
-  "addWeekWidget": "Ajouter le widget de la semaine"
+  "addWeekWidget": "Ajouter le widget de la semaine",
+
+  "unitsForExercise": "Unité de poids",
+  "unitsForExerciseHint": "Note cet exercice en kg ou en lb, selon les disques de ta salle. Mémorisé par exercice.",
+  "unitsAppDefault": "Par défaut ({unit})",
+  "prKindWeight": "Nouveau record de charge",
+  "prKindOneRm": "Nouveau record de force",
+  "prKindReps": "Nouveau record de répétitions",
+  "prKindVolume": "Nouveau record de volume",
+  "prWas": "avant {value}",
+  "prSince": "depuis le {date}",
+  "prCheer1": "Tu n'as jamais été aussi fort.",
+  "prCheer2": "Un progrès qui se sent. Continue.",
+  "prCheer3": "Ton ancien toi vient d'être battu.",
+  "prCheer4": "Voilà ce que donne la régularité.",
+  "prCheer5": "Nouveau plafond. On le repousse encore.",
+  "bodySection": "Corps",
+  "logWeightAction": "Noter le poids de corps",
+  "logMeasuresAction": "Mensurations",
+  "bodyNoneYet": "Rien de noté pour l'instant",
+  "measuresTracked": "{n, plural, =1{1 mesure} other{{n} mesures}}",
+  "logAction": "Noter"
 }

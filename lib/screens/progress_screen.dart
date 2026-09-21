@@ -72,6 +72,8 @@ class ProgressScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             _heroRow(context, gc, change, bw),
+            const SizedBox(height: 12),
+            _bodyCard(context, gc),
             if (fit.sessions.isNotEmpty) ...[
               const SizedBox(height: 12),
               _consistency(context, gc),
@@ -220,6 +222,93 @@ class ProgressScreen extends StatelessWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  // Weight and tape measurements always get their own front door here; the
+  // tiles above only hint at them once there's data.
+  Widget _bodyCard(BuildContext context, GymColors gc) {
+    final weight = fit.latestBodyweight;
+    final tracked = fit.trackedMeasures;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t.bodySection.toUpperCase(),
+              style: AppTheme.f(10, weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 0.9)),
+          const SizedBox(height: 4),
+          _bodyRow(
+            gc,
+            icon: PhosphorIconsRegular.scales,
+            title: t.logWeightAction,
+            value: weight == null ? t.bodyNoneYet : fit.weightLabel(weight.kg),
+            note: weight == null ? null : t.shortDate(weight.date),
+            onTap: () => _logBodyweight(context),
+          ),
+          Divider(height: 1, color: gc.border.withValues(alpha: 0.55)),
+          _bodyRow(
+            gc,
+            icon: PhosphorIconsRegular.ruler,
+            title: t.logMeasuresAction,
+            value: tracked.isEmpty ? t.bodyNoneYet : t.measuresTracked(tracked.length),
+            onTap: fit.goMeasures,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bodyRow(
+    GymColors gc, {
+    required IconData icon,
+    required String title,
+    required String value,
+    String? note,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      button: true,
+      label: title,
+      value: value,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(11)),
+              child: Icon(icon, size: 17, color: gc.text),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
+                  const SizedBox(height: 2),
+                  Text(note == null ? value : '$value · $note',
+                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: gc.accentSoft, borderRadius: BorderRadius.circular(100)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(PhosphorIconsBold.plus, size: 11, color: gc.accent),
+                const SizedBox(width: 4),
+                Text(t.logAction, style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.accent)),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
@@ -1646,6 +1735,26 @@ Widget _editSetRow(GymColors gc, LoggedSession s, LoggedExercise e, int i, bool 
           width: 22,
           child: Text('${i + 1}', style: AppTheme.d(15, weight: FontWeight.w700, color: gc.text)),
         ),
+        if (!repsOnly)
+          Expanded(
+            child: Column(
+              children: [
+                Text(t.weightCol(fit.unitsFor(e.id).toUpperCase()),
+                    style:
+                        AppTheme.s(9.5, weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 1)),
+                const SizedBox(height: 2),
+                StepperControl(
+                  value: fit.weightValueFor(e.id, set.weight),
+                  onDec: () => fit.bumpLoggedWeight(e, i, -1),
+                  onInc: () => fit.bumpLoggedWeight(e, i, 1),
+                  minWidth: 34,
+                  btnSize: 26,
+                  gap: 8,
+                  fontSize: 14,
+                ),
+              ],
+            ),
+          ),
         Expanded(
           child: Column(
             children: [
@@ -1664,26 +1773,6 @@ Widget _editSetRow(GymColors gc, LoggedSession s, LoggedExercise e, int i, bool 
             ],
           ),
         ),
-        if (!repsOnly)
-          Expanded(
-            child: Column(
-              children: [
-                Text(t.weightCol(fit.units.toUpperCase()),
-                    style:
-                        AppTheme.s(9.5, weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 1)),
-                const SizedBox(height: 2),
-                StepperControl(
-                  value: fit.weightValue(set.weight),
-                  onDec: () => fit.bumpLoggedWeight(e, i, -1),
-                  onInc: () => fit.bumpLoggedWeight(e, i, 1),
-                  minWidth: 34,
-                  btnSize: 26,
-                  gap: 8,
-                  fontSize: 14,
-                ),
-              ],
-            ),
-          ),
         Semantics(
           button: true,
           label: t.removeSet,

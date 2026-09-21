@@ -966,5 +966,26 @@
   "effortHint": "RPE: 10 es no poder con una más; 8, que te sobraban dos. RIR cuenta las repeticiones que te quedaban. Si la serie lo lleva, el 1RM estimado usa la tabla de RPE.",
   "rirTitle": "RESERVA (RIR)",
   "rirHint": "0 es no poder con una más; 2, que te sobraban dos.",
-  "addWeekWidget": "Añadir widget de la semana"
+  "addWeekWidget": "Añadir widget de la semana",
+
+  "unitsForExercise": "Unidades de peso",
+  "unitsForExerciseHint": "Registra este ejercicio en kg o lb, según los discos de tu gimnasio. Se recuerda por ejercicio.",
+  "unitsAppDefault": "Por defecto ({unit})",
+  "prKindWeight": "Nuevo récord de peso",
+  "prKindOneRm": "Nuevo récord de fuerza",
+  "prKindReps": "Nuevo récord de repeticiones",
+  "prKindVolume": "Nuevo récord de volumen",
+  "prWas": "antes {value}",
+  "prSince": "desde {date}",
+  "prCheer1": "Nunca has estado tan fuerte.",
+  "prCheer2": "Progreso que se nota. Sigue sumando.",
+  "prCheer3": "Acabas de superar a tu yo de antes.",
+  "prCheer4": "Esto es lo que da la constancia.",
+  "prCheer5": "Nuevo techo. Vamos a subirlo otra vez.",
+  "bodySection": "Cuerpo",
+  "logWeightAction": "Registrar peso corporal",
+  "logMeasuresAction": "Medidas corporales",
+  "bodyNoneYet": "Nada registrado aún",
+  "measuresTracked": "{n, plural, =1{1 medida} other{{n} medidas}}",
+  "logAction": "Anotar"
 }

@@ -1158,5 +1158,26 @@
   "effortHint": "RPE：10 表示一次都做不動了，8 表示還能再做兩次。RIR 表示還剩幾次。記錄後，估算 1RM 會使用 RPE 表。",
   "rirTitle": "餘力 (RIR)",
   "rirHint": "0 表示一次都做不動了，2 表示還能再做兩次。",
-  "addWeekWidget": "新增本週小工具"
+  "addWeekWidget": "新增本週小工具",
+
+  "unitsForExercise": "重量單位",
+  "unitsForExerciseHint": "依健身房槓片的標示，用 kg 或 lb 記錄這個動作。每個動作各自記住。",
+  "unitsAppDefault": "應用程式預設 ({unit})",
+  "prKindWeight": "重量新紀錄",
+  "prKindOneRm": "力量新紀錄",
+  "prKindReps": "次數新紀錄",
+  "prKindVolume": "總量新紀錄",
+  "prWas": "先前 {value}",
+  "prSince": "自 {date}",
+  "prCheer1": "這是你有史以來最強的狀態。",
+  "prCheer2": "感受得到的進步。繼續堆疊。",
+  "prCheer3": "過去的你剛剛被超越。",
+  "prCheer4": "堅持就是這個樣子。",
+  "prCheer5": "新的上限。再往上抬。",
+  "bodySection": "身體",
+  "logWeightAction": "記錄體重",
+  "logMeasuresAction": "身體圍度",
+  "bodyNoneYet": "還沒有記錄",
+  "measuresTracked": "{n, plural, =1{1 項} other{{n} 項}}",
+  "logAction": "記錄"
 }

@@ -4,6 +4,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
+import '../models/pr.dart';
 import '../models/workout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -153,6 +154,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   _group(gc, [
                     _modeRow(context, gc, ex.id, mode),
                     if (mode != 'cardio') _repsOnlyRow(gc, ex.id, repsOnly),
+                    if (mode != 'cardio' && !repsOnly) _unitsRow(context, gc, ex.id),
                     _restRow(gc, ex.id),
                     _switchRow(
                       gc,
@@ -196,20 +198,25 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                                   children: [
                                     _cardLabel(gc, t.personalRecord),
                                     const SizedBox(height: 8),
-                                    Text(fit.weightLabel(pr.topWeight),
+                                    Text(fit.weightLabelFor(ex.id, pr.topWeight),
                                         style: AppTheme.f(30,
                                             weight: FontWeight.w800, color: gc.text, height: 1)),
                                   ],
                                 ),
                               ),
-                              Text(t.oneRmEst(fit.weightLabel(pr.oneRm)),
+                              Text(t.oneRmEst(fit.weightLabelFor(ex.id, pr.oneRm)),
                                   style: AppTheme.f(12,
                                       weight: FontWeight.w500, color: gc.textSecondary)),
                             ],
                           ),
+                          const SizedBox(height: 12),
+                          _prLine(gc, ex.id, pr),
                           if (oneRm.length > 2) ...[
                             const SizedBox(height: 16),
-                            TrendChart(values: [for (final v in oneRm) fit.toDisplayWeight(v)], height: 84, scale: fmt),
+                            TrendChart(
+                                values: [for (final v in oneRm) fit.toDisplayWeightFor(ex.id, v)],
+                                height: 84,
+                                scale: fmt),
                           ],
                         ],
                       ),
@@ -361,7 +368,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 children: [
                   Text(_fmtDate(h.date), style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text)),
                   const SizedBox(height: 3),
-                  Text(fit.setsSummary(e.sets),
+                  Text(fit.setsSummary(e.sets, id: e.id),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
@@ -397,7 +404,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(fit.weightLabel(e.topWeight),
+              Text(fit.weightLabelFor(e.id, e.topWeight),
                   style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text)),
               const SizedBox(height: 3),
               Text(t.volumeSuffix(fit.volumeLabel(e.volume)),
@@ -818,6 +825,118 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _prLine(GymColors gc, String id, ExercisePr pr) {
+    final style = AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary);
+    Widget chip(String label, String value) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label.toUpperCase(),
+                style: AppTheme.f(9.5, weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 0.8)),
+            const SizedBox(height: 2),
+            Text(value, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.text)),
+          ],
+        );
+    return Wrap(
+      spacing: 18,
+      runSpacing: 8,
+      children: [
+        chip(t.prKindReps, '${pr.topReps} × ${fit.weightLabelFor(id, pr.topWeight)}'),
+        chip(t.prKindVolume, fit.weightLabelFor(id, pr.bestVolume)),
+        if (pr.date != null) Text(t.prSince(t.shortDateYear(pr.date!)), style: style),
+      ],
+    );
+  }
+
+  Widget _unitsRow(BuildContext context, GymColors gc, String id) {
+    final own = fit.hasOwnUnits(id);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _pickUnits(context, id),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            _rowIcon(gc, PhosphorIconsRegular.scales, own),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.unitsForExercise,
+                      style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+                  const SizedBox(height: 3),
+                  Text(t.unitsForExerciseHint,
+                      style: AppTheme.f(11.5,
+                          weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(own ? fit.unitsFor(id) : t.unitsAppDefault(fit.units),
+                style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)),
+            const SizedBox(width: 6),
+            Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _pickUnits(BuildContext context, String id) {
+    showAppSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => AnimatedBuilder(
+        animation: fit,
+        builder: (sheet, _) {
+          final gc = sheet.gc;
+          final own = fit.hasOwnUnits(id);
+          return Container(
+            padding: sheetPad(sheet),
+            decoration: BoxDecoration(
+              color: gc.bgRaised,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 16),
+                SheetTitle(t.unitsForExercise),
+                const SizedBox(height: 14),
+                OptionGroup([
+                  OptionItem(
+                    t.unitsAppDefault(fit.units),
+                    icon: PhosphorIconsRegular.gear,
+                    selected: !own,
+                    onTap: () {
+                      fit.setExerciseUnits(id, null);
+                      Navigator.of(sheet).pop();
+                    },
+                  ),
+                  for (final u in const ['kg', 'lb'])
+                    OptionItem(
+                      u,
+                      icon: PhosphorIconsRegular.barbell,
+                      selected: own && fit.unitsFor(id) == u,
+                      onTap: () {
+                        fit.setExerciseUnits(id, u);
+                        Navigator.of(sheet).pop();
+                      },
+                    ),
+                ]),
+                const SizedBox(height: 12),
+                Text(t.unitsForExerciseHint,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

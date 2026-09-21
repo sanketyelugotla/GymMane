@@ -1026,5 +1026,26 @@
   "effortHint": "RPE: 10 heißt, keine Wiederholung mehr, 8 heißt, zwei wären noch gegangen. RIR zählt die Wiederholungen, die übrig waren. Hat ein Satz einen Wert, nutzt das geschätzte 1RM die RPE-Tabelle.",
   "rirTitle": "RESERVE (RIR)",
   "rirHint": "0 heißt, keine Wiederholung mehr, 2 heißt, zwei wären noch gegangen.",
-  "addWeekWidget": "Wochen-Widget hinzufügen"
+  "addWeekWidget": "Wochen-Widget hinzufügen",
+
+  "unitsForExercise": "Gewichtseinheit",
+  "unitsForExerciseHint": "Diese Übung in kg oder lb loggen – je nachdem, was auf den Scheiben steht. Wird pro Übung gemerkt.",
+  "unitsAppDefault": "App-Standard ({unit})",
+  "prKindWeight": "Neuer Gewichtsrekord",
+  "prKindOneRm": "Neuer Kraftrekord",
+  "prKindReps": "Neuer Wiederholungsrekord",
+  "prKindVolume": "Neuer Volumenrekord",
+  "prWas": "vorher {value}",
+  "prSince": "seit {date}",
+  "prCheer1": "So stark warst du noch nie.",
+  "prCheer2": "Fortschritt, den man spürt. Weiter so.",
+  "prCheer3": "Dein früheres Ich wurde gerade geschlagen.",
+  "prCheer4": "So sieht Dranbleiben aus.",
+  "prCheer5": "Neue Marke. Die heben wir wieder an.",
+  "bodySection": "Körper",
+  "logWeightAction": "Körpergewicht eintragen",
+  "logMeasuresAction": "Körpermaße",
+  "bodyNoneYet": "Noch nichts eingetragen",
+  "measuresTracked": "{n, plural, =1{1 Maß} other{{n} Maße}}",
+  "logAction": "Loggen"
 }

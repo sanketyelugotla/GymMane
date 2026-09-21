@@ -3022,4 +3022,74 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get addWeekWidget => 'Añadir widget de la semana';
+
+  @override
+  String get unitsForExercise => 'Unidades de peso';
+
+  @override
+  String get unitsForExerciseHint =>
+      'Registra este ejercicio en kg o lb, según los discos de tu gimnasio. Se recuerda por ejercicio.';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return 'Por defecto ($unit)';
+  }
+
+  @override
+  String get prKindWeight => 'Nuevo récord de peso';
+
+  @override
+  String get prKindOneRm => 'Nuevo récord de fuerza';
+
+  @override
+  String get prKindReps => 'Nuevo récord de repeticiones';
+
+  @override
+  String get prKindVolume => 'Nuevo récord de volumen';
+
+  @override
+  String prWas(String value) {
+    return 'antes $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return 'desde $date';
+  }
+
+  @override
+  String get prCheer1 => 'Nunca has estado tan fuerte.';
+
+  @override
+  String get prCheer2 => 'Progreso que se nota. Sigue sumando.';
+
+  @override
+  String get prCheer3 => 'Acabas de superar a tu yo de antes.';
+
+  @override
+  String get prCheer4 => 'Esto es lo que da la constancia.';
+
+  @override
+  String get prCheer5 => 'Nuevo techo. Vamos a subirlo otra vez.';
+
+  @override
+  String get bodySection => 'Cuerpo';
+
+  @override
+  String get logWeightAction => 'Registrar peso corporal';
+
+  @override
+  String get logMeasuresAction => 'Medidas corporales';
+
+  @override
+  String get bodyNoneYet => 'Nada registrado aún';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n medidas', one: '1 medida');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => 'Anotar';
 }

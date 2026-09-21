@@ -1158,5 +1158,26 @@
   "effortHint": "RPE: 10은 한 번도 더 못 하는 상태, 8은 두 번 더 할 수 있던 상태예요. RIR은 남아 있던 반복 수예요. 기록된 세트는 예상 1RM에 RPE 표를 사용해요.",
   "rirTitle": "여력 (RIR)",
   "rirHint": "0은 한 번도 더 못 하는 상태, 2는 두 번 더 할 수 있던 상태예요.",
-  "addWeekWidget": "이번 주 위젯 추가"
+  "addWeekWidget": "이번 주 위젯 추가",
+
+  "unitsForExercise": "무게 단위",
+  "unitsForExerciseHint": "이 운동은 헬스장 원판 표기에 맞춰 kg 또는 lb로 기록하세요. 운동별로 기억됩니다.",
+  "unitsAppDefault": "앱 기본값 ({unit})",
+  "prKindWeight": "새 무게 기록",
+  "prKindOneRm": "새 근력 기록",
+  "prKindReps": "새 횟수 기록",
+  "prKindVolume": "새 볼륨 기록",
+  "prWas": "이전 {value}",
+  "prSince": "{date}부터",
+  "prCheer1": "지금까지 중 가장 강해졌어요.",
+  "prCheer2": "체감되는 성장. 계속 쌓아가세요.",
+  "prCheer3": "과거의 나를 이겼어요.",
+  "prCheer4": "꾸준함이 이런 거예요.",
+  "prCheer5": "새로운 천장. 또 올려봅시다.",
+  "bodySection": "신체",
+  "logWeightAction": "체중 기록",
+  "logMeasuresAction": "신체 치수",
+  "bodyNoneYet": "아직 기록 없음",
+  "measuresTracked": "{n, plural, =1{1개 항목} other{{n}개 항목}}",
+  "logAction": "기록"
 }

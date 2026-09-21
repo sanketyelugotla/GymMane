@@ -5425,6 +5425,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add week widget'**
   String get addWeekWidget;
+
+  /// No description provided for @unitsForExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight units'**
+  String get unitsForExercise;
+
+  /// No description provided for @unitsForExerciseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Log this exercise in kg or lb — whatever the plates at your gym say. It\'s remembered per exercise.'**
+  String get unitsForExerciseHint;
+
+  /// No description provided for @unitsAppDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'App default ({unit})'**
+  String unitsAppDefault(String unit);
+
+  /// No description provided for @prKindWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'New weight record'**
+  String get prKindWeight;
+
+  /// No description provided for @prKindOneRm.
+  ///
+  /// In en, this message translates to:
+  /// **'New strength record'**
+  String get prKindOneRm;
+
+  /// No description provided for @prKindReps.
+  ///
+  /// In en, this message translates to:
+  /// **'New rep record'**
+  String get prKindReps;
+
+  /// No description provided for @prKindVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'New volume record'**
+  String get prKindVolume;
+
+  /// No description provided for @prWas.
+  ///
+  /// In en, this message translates to:
+  /// **'was {value}'**
+  String prWas(String value);
+
+  /// No description provided for @prSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String prSince(String date);
+
+  /// No description provided for @prCheer1.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s the strongest you\'ve ever been.'**
+  String get prCheer1;
+
+  /// No description provided for @prCheer2.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress you can feel. Keep stacking it.'**
+  String get prCheer2;
+
+  /// No description provided for @prCheer3.
+  ///
+  /// In en, this message translates to:
+  /// **'Past you just got beaten. Nice.'**
+  String get prCheer3;
+
+  /// No description provided for @prCheer4.
+  ///
+  /// In en, this message translates to:
+  /// **'This is what showing up looks like.'**
+  String get prCheer4;
+
+  /// No description provided for @prCheer5.
+  ///
+  /// In en, this message translates to:
+  /// **'New ceiling. Let\'s raise it again.'**
+  String get prCheer5;
+
+  /// No description provided for @bodySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Body'**
+  String get bodySection;
+
+  /// No description provided for @logWeightAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log body weight'**
+  String get logWeightAction;
+
+  /// No description provided for @logMeasuresAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements'**
+  String get logMeasuresAction;
+
+  /// No description provided for @bodyNoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet'**
+  String get bodyNoneYet;
+
+  /// No description provided for @measuresTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 tracked} other{{n} tracked}}'**
+  String measuresTracked(int n);
+
+  /// No description provided for @logAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get logAction;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

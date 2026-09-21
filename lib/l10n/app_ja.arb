@@ -1158,5 +1158,26 @@
   "effortHint": "RPE：10 はもう 1 回もできない、8 はあと 2 回できた状態。RIR は残っていた回数。記録したセットは、推定 1RM に RPE 表を使います。",
   "rirTitle": "余力 (RIR)",
   "rirHint": "0 はもう 1 回もできない、2 はあと 2 回できた状態。",
-  "addWeekWidget": "今週のウィジェットを追加"
+  "addWeekWidget": "今週のウィジェットを追加",
+
+  "unitsForExercise": "重量の単位",
+  "unitsForExerciseHint": "この種目はジムのプレート表記に合わせて kg でも lb でも記録できます。種目ごとに記憶されます。",
+  "unitsAppDefault": "アプリの既定 ({unit})",
+  "prKindWeight": "重量の新記録",
+  "prKindOneRm": "筋力の新記録",
+  "prKindReps": "回数の新記録",
+  "prKindVolume": "ボリュームの新記録",
+  "prWas": "以前 {value}",
+  "prSince": "{date} から",
+  "prCheer1": "今までで一番強くなった。",
+  "prCheer2": "実感できる進歩。積み重ねよう。",
+  "prCheer3": "過去の自分を超えた。",
+  "prCheer4": "続けてきた成果だ。",
+  "prCheer5": "新しい天井。また上げよう。",
+  "bodySection": "体",
+  "logWeightAction": "体重を記録",
+  "logMeasuresAction": "体のサイズ",
+  "bodyNoneYet": "まだ記録なし",
+  "measuresTracked": "{n, plural, =1{1 項目} other{{n} 項目}}",
+  "logAction": "記録"
 }

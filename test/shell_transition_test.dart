@@ -28,10 +28,10 @@ void main() {
   });
 
   double homeOpacity(WidgetTester tester) {
-    final fade = tester.widget<Opacity>(
-      find.ancestor(of: find.byType(HomeScreen), matching: find.byType(Opacity)).first,
+    final fade = tester.widget<FadeTransition>(
+      find.ancestor(of: find.byType(HomeScreen), matching: find.byType(FadeTransition)).first,
     );
-    return fade.opacity;
+    return fade.opacity.value;
   }
 
   testWidgets('the screen being left is gone before the new one shows up', (tester) async {

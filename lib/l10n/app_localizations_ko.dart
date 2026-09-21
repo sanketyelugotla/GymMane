@@ -2948,4 +2948,73 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get addWeekWidget => '이번 주 위젯 추가';
+
+  @override
+  String get unitsForExercise => '무게 단위';
+
+  @override
+  String get unitsForExerciseHint => '이 운동은 헬스장 원판 표기에 맞춰 kg 또는 lb로 기록하세요. 운동별로 기억됩니다.';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return '앱 기본값 ($unit)';
+  }
+
+  @override
+  String get prKindWeight => '새 무게 기록';
+
+  @override
+  String get prKindOneRm => '새 근력 기록';
+
+  @override
+  String get prKindReps => '새 횟수 기록';
+
+  @override
+  String get prKindVolume => '새 볼륨 기록';
+
+  @override
+  String prWas(String value) {
+    return '이전 $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return '$date부터';
+  }
+
+  @override
+  String get prCheer1 => '지금까지 중 가장 강해졌어요.';
+
+  @override
+  String get prCheer2 => '체감되는 성장. 계속 쌓아가세요.';
+
+  @override
+  String get prCheer3 => '과거의 나를 이겼어요.';
+
+  @override
+  String get prCheer4 => '꾸준함이 이런 거예요.';
+
+  @override
+  String get prCheer5 => '새로운 천장. 또 올려봅시다.';
+
+  @override
+  String get bodySection => '신체';
+
+  @override
+  String get logWeightAction => '체중 기록';
+
+  @override
+  String get logMeasuresAction => '신체 치수';
+
+  @override
+  String get bodyNoneYet => '아직 기록 없음';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n개 항목', one: '1개 항목');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => '기록';
 }

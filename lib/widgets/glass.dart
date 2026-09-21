@@ -167,10 +167,9 @@ class _EdgeBlurState extends State<EdgeBlur> {
     }
 
     _filtersFor = key;
-    return _filters = [
-      layer(widget.sigma * 0.35, 0.2, 1),
-      layer(widget.sigma, 0.08, 0.66),
-    ];
+    // One backdrop pass: each extra pass re-reads the backdrop every frame
+    // while scrolling, which is the single most expensive thing on screen.
+    return _filters = [layer(widget.sigma * 0.85, 0.1, 0.9)];
   }
 
   @override
@@ -210,7 +209,7 @@ class _EdgeBlurState extends State<EdgeBlur> {
   }
 
   List<Widget> _strips() {
-    const n = 6;
+    const n = 3;
     final strip = widget.height * 0.8 / n;
     return [
       for (var i = 0; i < n; i++)

@@ -3020,4 +3020,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addWeekWidget => 'Add week widget';
+
+  @override
+  String get unitsForExercise => 'Weight units';
+
+  @override
+  String get unitsForExerciseHint =>
+      'Log this exercise in kg or lb — whatever the plates at your gym say. It\'s remembered per exercise.';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return 'App default ($unit)';
+  }
+
+  @override
+  String get prKindWeight => 'New weight record';
+
+  @override
+  String get prKindOneRm => 'New strength record';
+
+  @override
+  String get prKindReps => 'New rep record';
+
+  @override
+  String get prKindVolume => 'New volume record';
+
+  @override
+  String prWas(String value) {
+    return 'was $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return 'since $date';
+  }
+
+  @override
+  String get prCheer1 => 'That\'s the strongest you\'ve ever been.';
+
+  @override
+  String get prCheer2 => 'Progress you can feel. Keep stacking it.';
+
+  @override
+  String get prCheer3 => 'Past you just got beaten. Nice.';
+
+  @override
+  String get prCheer4 => 'This is what showing up looks like.';
+
+  @override
+  String get prCheer5 => 'New ceiling. Let\'s raise it again.';
+
+  @override
+  String get bodySection => 'Body';
+
+  @override
+  String get logWeightAction => 'Log body weight';
+
+  @override
+  String get logMeasuresAction => 'Body measurements';
+
+  @override
+  String get bodyNoneYet => 'Nothing logged yet';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n tracked', one: '1 tracked');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => 'Log';
 }

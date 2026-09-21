@@ -1158,5 +1158,26 @@
   "effortHint": "RPE: 10 bir tekrar daha yapamamak, 8 iki tekrar daha yapabilmek demek. RIR kalan tekrarları sayar. Sette varsa tahmini 1RM, RPE tablosunu kullanır.",
   "rirTitle": "YEDEK (RIR)",
   "rirHint": "0 bir tekrar daha yapamamak, 2 iki tekrar daha yapabilmek demek.",
-  "addWeekWidget": "Hafta widget’ı ekle"
+  "addWeekWidget": "Hafta widget’ı ekle",
+
+  "unitsForExercise": "Ağırlık birimi",
+  "unitsForExerciseHint": "Bu hareketi kg veya lb olarak kaydet; salonundaki plakalar ne diyorsa. Her hareket için ayrı hatırlanır.",
+  "unitsAppDefault": "Uygulama varsayılanı ({unit})",
+  "prKindWeight": "Yeni ağırlık rekoru",
+  "prKindOneRm": "Yeni kuvvet rekoru",
+  "prKindReps": "Yeni tekrar rekoru",
+  "prKindVolume": "Yeni hacim rekoru",
+  "prWas": "önceki {value}",
+  "prSince": "{date} tarihinden beri",
+  "prCheer1": "Hiç bu kadar güçlü olmamıştın.",
+  "prCheer2": "Hissedilen ilerleme. Üstüne koymaya devam.",
+  "prCheer3": "Eski halini az önce geçtin.",
+  "prCheer4": "Düzenli gelmek böyle görünür.",
+  "prCheer5": "Yeni tavan. Tekrar yükseltelim.",
+  "bodySection": "Vücut",
+  "logWeightAction": "Vücut ağırlığını kaydet",
+  "logMeasuresAction": "Vücut ölçüleri",
+  "bodyNoneYet": "Henüz kayıt yok",
+  "measuresTracked": "{n, plural, =1{1 ölçü} other{{n} ölçü}}",
+  "logAction": "Kaydet"
 }

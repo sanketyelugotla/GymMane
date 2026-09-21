@@ -15,6 +15,7 @@ import '../models/live_session.dart';
 import '../models/measure.dart';
 import '../models/note.dart';
 import '../models/place.dart';
+import '../models/pr.dart';
 import '../models/profile.dart';
 import '../models/progress_shot.dart';
 import '../models/workout.dart';
@@ -176,6 +177,10 @@ class FitState extends FitCore
     autoWarmup
       ..clear()
       ..addAll(((data['warmup'] as List?) ?? const []).cast<String>());
+    exerciseUnits
+      ..clear()
+      ..addAll(((data['exUnits'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, v as String))
+        ..removeWhere((_, v) => v != 'kg' && v != 'lb'));
     syncHealthConnect = data['healthSync'] as bool? ?? false;
   }
 
@@ -342,6 +347,7 @@ class FitState extends FitCore
         'exRest': exerciseRest,
         'progress': progressStep,
         'warmup': autoWarmup.toList(),
+        'exUnits': exerciseUnits,
         'healthSync': syncHealthConnect,
         'repsOnly': repsOnly.toList(),
         'repsOnlyOff': repsOnlyOff.toList(),
@@ -395,6 +401,7 @@ class FitState extends FitCore
     exerciseRest.clear();
     progressStep.clear();
     autoWarmup.clear();
+    exerciseUnits.clear();
     noSuggest.clear();
     modeOverride.clear();
     demoSize = 'large';

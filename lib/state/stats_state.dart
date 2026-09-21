@@ -219,14 +219,15 @@ mixin StatsState on FitCore, ToolsState, LibraryState, TimelineState {
   }
 
   void setLoggedWeightShown(LoggedExercise e, int i, double shown) =>
-      setLoggedWeight(e, i, fromDisplayWeight(shown));
+      setLoggedWeight(e, i, fromDisplayWeightFor(e.id, shown));
 
   void bumpLoggedReps(LoggedExercise e, int i, int d) =>
       setLoggedReps(e, i, e.sets[i].reps + d);
 
   void bumpLoggedWeight(LoggedExercise e, int i, int dir) {
-    final next = _roundTo(toDisplayWeight(e.sets[i].weight), weightStep) + dir * weightStep;
-    setLoggedWeight(e, i, fromDisplayWeight(math.max(0, next)));
+    final step = weightStepFor(e.id);
+    final next = _roundTo(toDisplayWeightFor(e.id, e.sets[i].weight), step) + dir * step;
+    setLoggedWeight(e, i, fromDisplayWeightFor(e.id, math.max(0, next)));
   }
 
   void addLoggedSet(LoggedExercise e) {
@@ -611,30 +612,57 @@ mixin StatsState on FitCore, ToolsState, LibraryState, TimelineState {
   String? lastSummaryFor(String id) {
     final sets = lastSetsFor(id);
     if (sets.isEmpty) return null;
-    return setsSummary(sets);
+    return setsSummary(sets, id: id);
   }
 
-  String setsSummary(List<LoggedSet> sets) => sets.map(loggedSetLabel).join(' · ');
+  String setsSummary(List<LoggedSet> sets, {String? id}) =>
+      sets.map((s) => loggedSetLabel(s, id: id)).join(' · ');
 
-  String loggedSetLabel(LoggedSet s) {
+  String loggedSetLabel(LoggedSet s, {String? id}) {
     final km = s.km ?? 0;
     final sec = s.sec;
+    final w = id == null ? weightValue(s.weight) : weightValueFor(id, s.weight);
     if (km > 0) return sec == null ? distanceLabel(km) : '${distanceLabel(km)} · ${durationLabel(sec)}';
     if (sec != null && s.reps <= 0) {
-      return s.weight > 0 ? '${weightValue(s.weight)} × ${durationLabel(sec)}' : durationLabel(sec);
+      return s.weight > 0 ? '$w × ${durationLabel(sec)}' : durationLabel(sec);
     }
-    return '${weightValue(s.weight)}×${s.reps}';
+    return '$w×${s.reps}';
   }
 
-  ({double topWeight, double oneRm})? exercisePr(String id) {
+  ExercisePr? exercisePr(String id) {
     final h = exerciseHistory(id);
     if (h.isEmpty) return null;
-    double tw = 0, orm = 0;
-    for (final r in h) {
-      tw = math.max(tw, r.ex.topWeight);
-      orm = math.max(orm, r.ex.bestOneRm);
+    return prFromHistory(h.map((r) => (date: r.date, ex: r.ex)));
+  }
+
+  /// Folds any list of logged exercises into one record; `null` when there
+  /// is no working set at all.
+  static ExercisePr? prFromHistory(Iterable<({DateTime? date, LoggedExercise ex})> rows) {
+    double tw = 0, orm = 0, vol = 0;
+    var topReps = 0;
+    DateTime? when;
+    var any = false;
+    for (final r in rows) {
+      final working = r.ex.workingSets;
+      if (working.isEmpty) continue;
+      any = true;
+      vol = math.max(vol, r.ex.volume);
+      for (final st in working) {
+        if (st.reps <= 0) continue;
+        if (st.weight > tw) {
+          tw = st.weight;
+          topReps = st.reps;
+        } else if (st.weight == tw) {
+          topReps = math.max(topReps, st.reps);
+        }
+        if (st.oneRm > orm) {
+          orm = st.oneRm;
+          when = r.date;
+        }
+      }
     }
-    return (topWeight: tw, oneRm: orm);
+    if (!any) return null;
+    return ExercisePr(topWeight: tw, topReps: topReps, oneRm: orm, bestVolume: vol, date: when);
   }
 
   String? strengthExerciseId;

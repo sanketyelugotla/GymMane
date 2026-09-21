@@ -1158,5 +1158,26 @@
   "effortHint": "RPE: 10 is er geen meer kunnen doen, 8 is er nog twee over hebben. RIR telt de herhalingen die je nog had. Heeft een set er een, dan gebruikt de geschatte 1RM de RPE-tabel.",
   "rirTitle": "RESERVE (RIR)",
   "rirHint": "0 is er geen meer kunnen doen, 2 is er nog twee over hebben.",
-  "addWeekWidget": "Weekwidget toevoegen"
+  "addWeekWidget": "Weekwidget toevoegen",
+
+  "unitsForExercise": "Gewichtseenheid",
+  "unitsForExerciseHint": "Log deze oefening in kg of lb, wat er ook op de schijven staat. Wordt per oefening onthouden.",
+  "unitsAppDefault": "App-standaard ({unit})",
+  "prKindWeight": "Nieuw gewichtsrecord",
+  "prKindOneRm": "Nieuw krachtrecord",
+  "prKindReps": "Nieuw herhalingsrecord",
+  "prKindVolume": "Nieuw volumerecord",
+  "prWas": "was {value}",
+  "prSince": "sinds {date}",
+  "prCheer1": "Sterker dan je ooit bent geweest.",
+  "prCheer2": "Vooruitgang die je voelt. Blijf stapelen.",
+  "prCheer3": "Je oude ik is zojuist verslagen.",
+  "prCheer4": "Zo ziet komen opdagen eruit.",
+  "prCheer5": "Nieuw plafond. Nog een keer omhoog.",
+  "bodySection": "Lichaam",
+  "logWeightAction": "Lichaamsgewicht loggen",
+  "logMeasuresAction": "Lichaamsmaten",
+  "bodyNoneYet": "Nog niets gelogd",
+  "measuresTracked": "{n, plural, =1{1 maat} other{{n} maten}}",
+  "logAction": "Loggen"
 }

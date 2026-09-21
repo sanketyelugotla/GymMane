@@ -64,6 +64,10 @@ abstract class FitCore extends ChangeNotifier {
   final Set<String> noSuggest = {};
 
   final Map<String, String> modeOverride = {};
+
+  // Per-exercise kg/lb override for gyms that mix plate sets; the app-wide
+  // `units` is the fallback. Stored weights are always kg.
+  final Map<String, String> exerciseUnits = {};
   VoidCallback? onWidgetsShouldUpdate;
 
   void refreshWidgets() => _refreshWidgets();
@@ -163,6 +167,40 @@ abstract class FitCore extends ChangeNotifier {
   String weightValue(double kg) => fmt(_round1(toDisplayWeight(kg)));
 
   double get weightStep => isLb ? 5 : 2.5;
+
+  String unitsFor(String exerciseId) => exerciseUnits[exerciseId] ?? units;
+
+  bool hasOwnUnits(String exerciseId) => exerciseUnits.containsKey(exerciseId);
+
+  bool isLbFor(String exerciseId) => unitsFor(exerciseId) == 'lb';
+
+  double toDisplayWeightFor(String exerciseId, double kg) => isLbFor(exerciseId) ? kg * _lbPerKg : kg;
+
+  double fromDisplayWeightFor(String exerciseId, double shown) =>
+      isLbFor(exerciseId) ? shown / _lbPerKg : shown;
+
+  String weightValueFor(String exerciseId, double kg) => fmt(_round1(toDisplayWeightFor(exerciseId, kg)));
+
+  String weightLabelFor(String exerciseId, double kg) =>
+      '${weightValueFor(exerciseId, kg)} ${unitsFor(exerciseId)}';
+
+  double weightStepFor(String exerciseId) => isLbFor(exerciseId) ? 5 : 2.5;
+
+  void setExerciseUnits(String exerciseId, String? u) {
+    if (u == null || u == units) {
+      exerciseUnits.remove(exerciseId);
+    } else if (u == 'kg' || u == 'lb') {
+      exerciseUnits[exerciseId] = u;
+    } else {
+      return;
+    }
+    _persist();
+    notifyListeners();
+  }
+
+  void toggleExerciseUnits(String exerciseId) =>
+      setExerciseUnits(exerciseId, isLbFor(exerciseId) ? 'kg' : 'lb');
+
   String get volumeUnit => isLb ? 'k lb' : 't';
 
   String volumeValue(double kg) => fmt(_round1(toDisplayWeight(kg) / 1000));

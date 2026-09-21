@@ -3025,4 +3025,74 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get addWeekWidget => 'Hafta widget’ı ekle';
+
+  @override
+  String get unitsForExercise => 'Ağırlık birimi';
+
+  @override
+  String get unitsForExerciseHint =>
+      'Bu hareketi kg veya lb olarak kaydet; salonundaki plakalar ne diyorsa. Her hareket için ayrı hatırlanır.';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return 'Uygulama varsayılanı ($unit)';
+  }
+
+  @override
+  String get prKindWeight => 'Yeni ağırlık rekoru';
+
+  @override
+  String get prKindOneRm => 'Yeni kuvvet rekoru';
+
+  @override
+  String get prKindReps => 'Yeni tekrar rekoru';
+
+  @override
+  String get prKindVolume => 'Yeni hacim rekoru';
+
+  @override
+  String prWas(String value) {
+    return 'önceki $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return '$date tarihinden beri';
+  }
+
+  @override
+  String get prCheer1 => 'Hiç bu kadar güçlü olmamıştın.';
+
+  @override
+  String get prCheer2 => 'Hissedilen ilerleme. Üstüne koymaya devam.';
+
+  @override
+  String get prCheer3 => 'Eski halini az önce geçtin.';
+
+  @override
+  String get prCheer4 => 'Düzenli gelmek böyle görünür.';
+
+  @override
+  String get prCheer5 => 'Yeni tavan. Tekrar yükseltelim.';
+
+  @override
+  String get bodySection => 'Vücut';
+
+  @override
+  String get logWeightAction => 'Vücut ağırlığını kaydet';
+
+  @override
+  String get logMeasuresAction => 'Vücut ölçüleri';
+
+  @override
+  String get bodyNoneYet => 'Henüz kayıt yok';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n ölçü', one: '1 ölçü');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => 'Kaydet';
 }

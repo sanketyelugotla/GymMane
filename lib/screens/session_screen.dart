@@ -111,7 +111,7 @@ class SessionScreen extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(_rowPad, 0, _rowPad, 10),
-                  child: _setsHeader(gc, mode, repsOnly),
+                  child: _setsHeader(gc, mode, repsOnly, ex?.id ?? '', locked),
                 ),
                 for (int j = 0; j < (ex?.sets.length ?? 0); j++) ...[
                   _swipeToDelete(context, gc, exIdx, j, ex!.sets[j], locked,
@@ -405,7 +405,7 @@ class SessionScreen extends StatelessWidget {
   static const _cardPad = 8.0;
   static const _rowPad = 14.0;
 
-  Widget _setsHeader(GymColors gc, String mode, bool repsOnly) {
+  Widget _setsHeader(GymColors gc, String mode, bool repsOnly, String id, bool locked) {
     final s = AppTheme.f(11, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4);
 
     Widget label(String t) => FittedBox(
@@ -413,13 +413,38 @@ class SessionScreen extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(t, maxLines: 1, softWrap: false, style: s),
         );
+    // The weight header doubles as a kg/lb switch for this one exercise.
+    Widget unitToggle() => Semantics(
+          button: true,
+          label: t.unitsForExercise,
+          value: fit.unitsFor(id),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: locked || id.isEmpty
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    fit.toggleExerciseUnits(id);
+                  },
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(t.weightCol(fit.unitsFor(id).toUpperCase()), maxLines: 1, softWrap: false, style: s),
+                const SizedBox(width: 3),
+                Icon(PhosphorIconsBold.arrowsLeftRight, size: 9, color: gc.textTertiary),
+              ]),
+            ),
+          ),
+        );
     final effort = _showsEffort(mode);
     final gap = effort ? _tightGap : _gap;
+    final headers = _headers(mode, repsOnly);
     return Row(children: [
       SizedBox(width: _numCol, child: label(t.setCol)),
-      for (final h in _headers(mode, repsOnly)) ...[
+      for (final h in headers) ...[
         SizedBox(width: gap),
-        Expanded(child: label(h)),
+        Expanded(child: h == _weightHeader ? unitToggle() : label(h)),
       ],
       if (effort) ...[
         SizedBox(width: gap),
@@ -555,20 +580,22 @@ class SessionScreen extends StatelessWidget {
             onSave: (v) => fit.setSessionReps(exIdx, j, v.round()),
           ),
         );
+    final id = fit.session?.exercises[exIdx].id ?? '';
+    final lb = fit.isLbFor(id);
     Widget weight() => _miniStepper(
           gc,
-          fit.weightValue(st.weight),
+          fit.weightValueFor(id, st.weight),
           () => fit.bumpSessionWeight(exIdx, j, -1),
           () => fit.bumpSessionWeight(exIdx, j, 1),
           26,
           onEdit: (context) => _ruler(
             context,
-            title: t.weightTitle(fit.units.toUpperCase()),
-            value: fit.toDisplayWeight(st.weight),
-            max: fit.isLb ? 660 : 300,
-            step: fit.isLb ? 1 : 0.5,
+            title: t.weightTitle(fit.unitsFor(id).toUpperCase()),
+            value: fit.toDisplayWeightFor(id, st.weight),
+            max: lb ? 660 : 300,
+            step: lb ? 1 : 0.5,
             majorEvery: 10,
-            unit: fit.units,
+            unit: fit.unitsFor(id),
             onSave: (v) => fit.setSessionWeightShown(exIdx, j, v),
           ),
         );
@@ -620,14 +647,16 @@ class SessionScreen extends StatelessWidget {
     return switch (mode) {
       'cardio' => [distance(), time()],
       'time' => [time(), if (!repsOnly) weight()],
-      _ => [reps(), if (!repsOnly) weight()],
+      _ => [if (!repsOnly) weight(), reps()],
     };
   }
 
+  static const _weightHeader = '\u0000weight';
+
   List<String> _headers(String mode, bool repsOnly) => switch (mode) {
         'cardio' => [t.distanceCol(fit.distanceUnit.toUpperCase()), t.timeCol],
-        'time' => [t.timeCol, if (!repsOnly) t.weightCol(fit.units.toUpperCase())],
-        _ => [t.repsCol, if (!repsOnly) t.weightCol(fit.units.toUpperCase())],
+        'time' => [t.timeCol, if (!repsOnly) _weightHeader],
+        _ => [if (!repsOnly) _weightHeader, t.repsCol],
       };
 
   Widget _setRow(GymColors gc, int exIdx, int j, SessionSet st, bool repsOnly, bool locked) {
@@ -1705,7 +1734,7 @@ void showExerciseHistorySheet(BuildContext context, String exerciseId) {
                           style: AppTheme.f(13, weight: FontWeight.w600, color: gc.text)),
                     ),
                     Expanded(
-                      child: Text(fit.setsSummary(history[i].ex.sets),
+                      child: Text(fit.setsSummary(history[i].ex.sets, id: history[i].ex.id),
                           style: AppTheme.f(12.5,
                               weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
                     ),

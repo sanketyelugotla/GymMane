@@ -184,7 +184,8 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final working = planned.where((p) => p.kind != SetKind.warmup).length;
     final base = _workingOpeners(id, count: working == 0 ? 1 : working);
     final first = base.isEmpty ? SessionSet(10, 0, false) : base.first;
-    final warmWeight = fromDisplayWeight(_roundTo(toDisplayWeight(first.weight * 0.5), weightStep));
+    final warmWeight =
+        fromDisplayWeightFor(id, _roundTo(toDisplayWeightFor(id, first.weight * 0.5), weightStepFor(id)));
     final out = <SessionSet>[];
     var w = 0;
     for (final p in planned) {
@@ -206,7 +207,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (planned != null && planned.isNotEmpty) return _fromPlan(id, planned);
     final sets = _workingOpeners(id, count: count);
     if (!warmsUp(id) || isRepsOnly(id) || modeOf(id).isNotEmpty) return sets;
-    return [..._warmupFor(sets), ...sets];
+    return [..._warmupFor(id, sets), ...sets];
   }
 
   List<SessionSet> _modeOpeners(String mode, List<LoggedSet> last) {
@@ -253,7 +254,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final hit = last.every((l) => l.reps >= reps);
     if (isRepsOnly(id)) return (weightKg: 0, reps: hit ? reps + 1 : reps, up: hit);
     final top = last.map((l) => l.weight).reduce(math.max);
-    final step = progressStep[id] ?? fromDisplayWeight(weightStep);
+    final step = progressStep[id] ?? fromDisplayWeightFor(id, weightStepFor(id));
     return (weightKg: hit ? top + step : top, reps: reps, up: hit);
   }
 
@@ -261,7 +262,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final target = nextTarget(id);
     if (target == null) return null;
     if (isRepsOnly(id)) return '${target.reps} ${t.repsCol.toLowerCase()}';
-    return '${weightLabel(target.weightKg)} × ${target.reps}';
+    return '${weightLabelFor(id, target.weightKg)} × ${target.reps}';
   }
 
   double _progressBump(String id, List<LoggedSet> last) {
@@ -399,6 +400,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final st = session!.exercises[exIdx].sets[setIdx];
     _advanceTimer?.cancel();
     st.done = !st.done;
+    if (st.done) _checkPr(exIdx, setIdx);
     _persist();
     notifyListeners();
     if (!st.done) return;
@@ -410,6 +412,85 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     startRest();
     if (autoAdvance || sessionLocked) _advanceWhenDone(exIdx);
   }
+
+  /// The record most recently broken in the live session; `prTick` bumps so
+  /// the shell can pop a celebration exactly once per event.
+  PrEvent? lastPr;
+  int prTick = 0;
+
+  void _checkPr(int exIdx, int setIdx) {
+    final s = session;
+    if (s == null || s.manual) return;
+    final ex = s.exercises[exIdx];
+    final st = ex.sets[setIdx];
+    if (!st.counts || st.reps <= 0 || modeOf(ex.id).isNotEmpty) return;
+    final history = exerciseHistory(ex.id);
+    if (history.isEmpty) return; // the first session only sets the baseline
+
+    // Baseline = everything ever logged plus the sets already ticked in this
+    // session, so a repeat of the same weight isn't celebrated twice.
+    final earlier = LoggedExercise(ex.id, ex.name, ex.primary, [
+      for (var j = 0; j < ex.sets.length; j++)
+        if (j != setIdx && ex.sets[j].done) ex.sets[j].logged,
+    ]);
+    final past = StatsState.prFromHistory([
+      for (final r in history) (date: r.date, ex: r.ex),
+      (date: null, ex: earlier),
+    ])!;
+    final set = st.logged;
+    final repsOnly = isRepsOnly(ex.id) || st.weight <= 0;
+
+    PrEvent? event;
+    if (!repsOnly && set.weight > past.topWeight) {
+      event = _pr(ex, PrKind.weight, set.weight, past.topWeight, set);
+    } else if (!repsOnly && set.oneRm > past.oneRm + 0.01) {
+      event = _pr(ex, PrKind.oneRm, set.oneRm, past.oneRm, set);
+    } else {
+      var bestReps = 0;
+      for (final r in history) {
+        for (final x in r.ex.workingSets) {
+          if (x.weight >= set.weight) bestReps = math.max(bestReps, x.reps);
+        }
+      }
+      for (final x in earlier.workingSets) {
+        if (x.weight >= set.weight) bestReps = math.max(bestReps, x.reps);
+      }
+      if (set.reps > bestReps) {
+        event = _pr(ex, PrKind.reps, set.reps.toDouble(), bestReps.toDouble(), set);
+      }
+    }
+
+    if (event == null && !repsOnly && !s.volumePrShown.contains(ex.id)) {
+      final now = earlier.volume + set.volume;
+      final bestBefore = history.fold(0.0, (m, r) => math.max(m, r.ex.volume));
+      if (bestBefore > 0 && now > bestBefore) {
+        s.volumePrShown.add(ex.id);
+        event = PrEvent(
+          exerciseId: ex.id,
+          name: ex.name,
+          kind: PrKind.volume,
+          value: now,
+          previous: bestBefore,
+          weightKg: 0,
+          reps: 0,
+        );
+      }
+    }
+    if (event == null) return;
+    lastPr = event;
+    prTick++;
+  }
+
+  PrEvent _pr(SessionExercise ex, PrKind kind, double value, double previous, LoggedSet set) =>
+      PrEvent(
+        exerciseId: ex.id,
+        name: ex.name,
+        kind: kind,
+        value: value,
+        previous: previous,
+        weightKg: set.weight,
+        reps: set.reps,
+      );
 
   List<int> chainAt(int exIdx) {
     final s = session;
@@ -807,22 +888,25 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       setSessionReps(exIdx, setIdx, session!.exercises[exIdx].sets[setIdx].reps + d);
 
   void bumpSessionWeight(int exIdx, int setIdx, int dir) {
-    final current = toDisplayWeight(session!.exercises[exIdx].sets[setIdx].weight);
-    final next = _roundTo(current, weightStep) + dir * weightStep;
-    setSessionWeight(exIdx, setIdx, fromDisplayWeight(math.max(0, next)));
+    final ex = session!.exercises[exIdx];
+    final step = weightStepFor(ex.id);
+    final current = toDisplayWeightFor(ex.id, ex.sets[setIdx].weight);
+    final next = _roundTo(current, step) + dir * step;
+    setSessionWeight(exIdx, setIdx, fromDisplayWeightFor(ex.id, math.max(0, next)));
   }
 
   static const _warmupSpec = [(0.4, 10), (0.6, 5), (0.8, 3)];
 
-  List<SessionSet> _warmupFor(List<SessionSet> sets) {
+  List<SessionSet> _warmupFor(String id, List<SessionSet> sets) {
     if (sets.isEmpty) return const [];
     final target = sets.map((st) => st.weight).reduce(math.max);
     if (target <= 0) return const [];
+    final step = weightStepFor(id);
     return [
       for (final spec in _warmupSpec)
         SessionSet(
           spec.$2,
-          fromDisplayWeight(_roundTo(toDisplayWeight(target * spec.$1), weightStep)),
+          fromDisplayWeightFor(id, _roundTo(toDisplayWeightFor(id, target * spec.$1), step)),
           false,
           kind: SetKind.warmup,
         ),
@@ -841,7 +925,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (modeOf(s.exercises[exIdx].id).isNotEmpty) return;
     final sets = s.exercises[exIdx].sets;
     if (hasWarmup(exIdx)) return;
-    final warm = _warmupFor(sets);
+    final warm = _warmupFor(s.exercises[exIdx].id, sets);
     if (warm.isEmpty) return;
     sets.insertAll(0, warm);
     _persist();
@@ -897,7 +981,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   }
 
   void setSessionWeightShown(int exIdx, int setIdx, double shown) =>
-      setSessionWeight(exIdx, setIdx, fromDisplayWeight(shown));
+      setSessionWeight(exIdx, setIdx, fromDisplayWeightFor(session!.exercises[exIdx].id, shown));
 
   void removeSessionExercise(int exIdx) {
     final s = session!;
@@ -1039,12 +1123,18 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   void _computeSummaryHighlights(LoggedSession entry) {
     var prs = 0;
     for (final e in entry.exercises) {
-      final previousBest = sessions
-          .where((s) => !identical(s, entry))
-          .expand((s) => s.exercises)
-          .where((x) => x.id == e.id)
-          .fold(0.0, (m, x) => math.max(m, x.bestOneRm));
-      if (e.bestOneRm > previousBest) prs++;
+      if (modeOf(e.id).isNotEmpty || e.workingSets.isEmpty) continue;
+      final before = StatsState.prFromHistory([
+        for (final s in sessions)
+          if (!identical(s, entry))
+            for (final x in s.exercises)
+              if (x.id == e.id) (date: s.date, ex: x),
+      ]);
+      if (before == null) continue;
+      final beat = e.bestOneRm > before.oneRm + 0.01 ||
+          e.topWeight > before.topWeight ||
+          e.volume > before.bestVolume;
+      if (beat) prs++;
     }
     summaryPrs = prs;
 

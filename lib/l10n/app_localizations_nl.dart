@@ -3030,4 +3030,74 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get addWeekWidget => 'Weekwidget toevoegen';
+
+  @override
+  String get unitsForExercise => 'Gewichtseenheid';
+
+  @override
+  String get unitsForExerciseHint =>
+      'Log deze oefening in kg of lb, wat er ook op de schijven staat. Wordt per oefening onthouden.';
+
+  @override
+  String unitsAppDefault(String unit) {
+    return 'App-standaard ($unit)';
+  }
+
+  @override
+  String get prKindWeight => 'Nieuw gewichtsrecord';
+
+  @override
+  String get prKindOneRm => 'Nieuw krachtrecord';
+
+  @override
+  String get prKindReps => 'Nieuw herhalingsrecord';
+
+  @override
+  String get prKindVolume => 'Nieuw volumerecord';
+
+  @override
+  String prWas(String value) {
+    return 'was $value';
+  }
+
+  @override
+  String prSince(String date) {
+    return 'sinds $date';
+  }
+
+  @override
+  String get prCheer1 => 'Sterker dan je ooit bent geweest.';
+
+  @override
+  String get prCheer2 => 'Vooruitgang die je voelt. Blijf stapelen.';
+
+  @override
+  String get prCheer3 => 'Je oude ik is zojuist verslagen.';
+
+  @override
+  String get prCheer4 => 'Zo ziet komen opdagen eruit.';
+
+  @override
+  String get prCheer5 => 'Nieuw plafond. Nog een keer omhoog.';
+
+  @override
+  String get bodySection => 'Lichaam';
+
+  @override
+  String get logWeightAction => 'Lichaamsgewicht loggen';
+
+  @override
+  String get logMeasuresAction => 'Lichaamsmaten';
+
+  @override
+  String get bodyNoneYet => 'Nog niets gelogd';
+
+  @override
+  String measuresTracked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n maten', one: '1 maat');
+    return '$_temp0';
+  }
+
+  @override
+  String get logAction => 'Loggen';
 }
