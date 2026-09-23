@@ -1212,10 +1212,22 @@ class SessionScreen extends StatelessWidget {
                 onTap: fit.continueSession,
               ),
             ),
+            const SizedBox(height: 10),
+            Rise(
+              index: 5,
+              child: GhostButton(
+                label: t.addExercise,
+                icon: PhosphorIconsRegular.plus,
+                onTap: () {
+                  fit.continueSession();
+                  showAddToSessionSheet(context);
+                },
+              ),
+            ),
             if (sets > 0 && fit.sessions.isNotEmpty) ...[
               const SizedBox(height: 10),
               Rise(
-                index: 5,
+                index: 6,
                 child: GhostButton(
                   label: t.stickerOpen,
                   icon: PhosphorIconsRegular.imageSquare,
@@ -1225,7 +1237,7 @@ class SessionScreen extends StatelessWidget {
             ],
             const SizedBox(height: 10),
             Rise(
-              index: 6,
+              index: 7,
               child: GhostButton(
                 label: t.saveAsRoutine,
                 icon: PhosphorIconsRegular.listChecks,
