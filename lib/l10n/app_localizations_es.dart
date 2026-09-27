@@ -3048,29 +3048,61 @@ class AppLocalizationsEs extends AppLocalizations {
   String get prKindVolume => 'Nuevo récord de volumen';
 
   @override
-  String prWas(String value) {
-    return 'antes $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'desde $date';
   }
 
   @override
-  String get prCheer1 => 'Nunca has estado tan fuerte.';
+  String get prKindFirst => 'Primer registro';
 
   @override
-  String get prCheer2 => 'Progreso que se nota. Sigue sumando.';
+  String prDelta(String value) {
+    return '+$value sobre tu mejor marca';
+  }
 
   @override
-  String get prCheer3 => 'Acabas de superar a tu yo de antes.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n reps sobre tu mejor marca',
+      one: '+1 rep sobre tu mejor marca',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'Esto es lo que da la constancia.';
+  String get prBaseline => 'tu punto de partida';
 
   @override
-  String get prCheer5 => 'Nuevo techo. Vamos a subirlo otra vez.';
+  String get prCheerWeight1 => 'Lo más pesado que has levantado nunca.';
+
+  @override
+  String get prCheerWeight2 => 'Nuevo techo. Vamos a subirlo otra vez.';
+
+  @override
+  String get prCheerReps1 => 'Mismo peso, más reps: eso es fuerza de verdad.';
+
+  @override
+  String get prCheerReps2 => 'Esas reps extra son las que suben el peso después.';
+
+  @override
+  String get prCheerOneRm1 => 'Tu máximo estimado acaba de subir.';
+
+  @override
+  String get prCheerOneRm2 => 'Nunca has estado tan fuerte en este ejercicio.';
+
+  @override
+  String get prCheerVolume1 => 'El mayor trabajo que has hecho aquí.';
+
+  @override
+  String get prCheerVolume2 => 'Más trabajo total: así se construye músculo.';
+
+  @override
+  String get prCheerFirst1 => 'Todo récord empieza en algún sitio.';
+
+  @override
+  String get prCheerFirst2 => 'Presentarse es la primera rep. Buen trabajo.';
 
   @override
   String get bodySection => 'Cuerpo';

@@ -3061,29 +3061,61 @@ class AppLocalizationsFr extends AppLocalizations {
   String get prKindVolume => 'Nouveau record de volume';
 
   @override
-  String prWas(String value) {
-    return 'avant $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'depuis le $date';
   }
 
   @override
-  String get prCheer1 => 'Tu n\'as jamais été aussi fort.';
+  String get prKindFirst => 'Première séance notée';
 
   @override
-  String get prCheer2 => 'Un progrès qui se sent. Continue.';
+  String prDelta(String value) {
+    return '+$value au-dessus de ton record';
+  }
 
   @override
-  String get prCheer3 => 'Ton ancien toi vient d\'être battu.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n rép. au-dessus de ton record',
+      one: '+1 rép. au-dessus de ton record',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'Voilà ce que donne la régularité.';
+  String get prBaseline => 'ton point de départ';
 
   @override
-  String get prCheer5 => 'Nouveau plafond. On le repousse encore.';
+  String get prCheerWeight1 => 'Le plus lourd que tu aies jamais soulevé.';
+
+  @override
+  String get prCheerWeight2 => 'Nouveau plafond. On le repousse encore.';
+
+  @override
+  String get prCheerReps1 => 'Même charge, plus de rép. : c\'est de la vraie force.';
+
+  @override
+  String get prCheerReps2 => 'Ces rép. en plus, c\'est ce qui fera monter la charge.';
+
+  @override
+  String get prCheerOneRm1 => 'Ton max estimé vient d\'augmenter.';
+
+  @override
+  String get prCheerOneRm2 => 'Jamais été aussi fort sur cet exercice.';
+
+  @override
+  String get prCheerVolume1 => 'Le plus gros volume que tu aies fait ici.';
+
+  @override
+  String get prCheerVolume2 => 'Plus de travail total : c\'est ça qui construit le muscle.';
+
+  @override
+  String get prCheerFirst1 => 'Tout record commence quelque part.';
+
+  @override
+  String get prCheerFirst2 => 'Être là, c\'est la première rép. Bien joué.';
 
   @override
   String get bodySection => 'Corps';

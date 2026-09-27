@@ -3046,29 +3046,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prKindVolume => 'New volume record';
 
   @override
-  String prWas(String value) {
-    return 'was $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'since $date';
   }
 
   @override
-  String get prCheer1 => 'That\'s the strongest you\'ve ever been.';
+  String get prKindFirst => 'First one logged';
 
   @override
-  String get prCheer2 => 'Progress you can feel. Keep stacking it.';
+  String prDelta(String value) {
+    return '+$value over your best';
+  }
 
   @override
-  String get prCheer3 => 'Past you just got beaten. Nice.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n reps over your best',
+      one: '+1 rep over your best',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'This is what showing up looks like.';
+  String get prBaseline => 'your baseline';
 
   @override
-  String get prCheer5 => 'New ceiling. Let\'s raise it again.';
+  String get prCheerWeight1 => 'Heaviest you\'ve ever lifted.';
+
+  @override
+  String get prCheerWeight2 => 'New ceiling. Let\'s raise it again.';
+
+  @override
+  String get prCheerReps1 => 'Same weight, more reps — that\'s real strength.';
+
+  @override
+  String get prCheerReps2 => 'Those extra reps are how the weight goes up next.';
+
+  @override
+  String get prCheerOneRm1 => 'Your estimated max just went up.';
+
+  @override
+  String get prCheerOneRm2 => 'Stronger than you\'ve ever been on this lift.';
+
+  @override
+  String get prCheerVolume1 => 'Most work you\'ve ever done here.';
+
+  @override
+  String get prCheerVolume2 => 'More total work — that\'s what builds muscle.';
+
+  @override
+  String get prCheerFirst1 => 'Every record starts somewhere.';
+
+  @override
+  String get prCheerFirst2 => 'Showing up is the first rep. Nice work.';
 
   @override
   String get bodySection => 'Body';

@@ -3054,29 +3054,62 @@ class AppLocalizationsUk extends AppLocalizations {
   String get prKindVolume => 'Новий рекорд об\'єму';
 
   @override
-  String prWas(String value) {
-    return 'було $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'з $date';
   }
 
   @override
-  String get prCheer1 => 'Ви ще ніколи не були такими сильними.';
+  String get prKindFirst => 'Перший запис';
 
   @override
-  String get prCheer2 => 'Прогрес, який відчувається. Продовжуйте.';
+  String prDelta(String value) {
+    return '+$value до твого рекорду';
+  }
 
   @override
-  String get prCheer3 => 'Колишній ви щойно програв.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n повторів до твого рекорду',
+      few: '+$n повтори до твого рекорду',
+      one: '+$n повтор до твого рекорду',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'Ось що дає постійність.';
+  String get prBaseline => 'твоя відправна точка';
 
   @override
-  String get prCheer5 => 'Нова стеля. Піднімемо її знову.';
+  String get prCheerWeight1 => 'Найбільша вага, яку ти піднімав.';
+
+  @override
+  String get prCheerWeight2 => 'Нова стеля. Піднімемо її знову.';
+
+  @override
+  String get prCheerReps1 => 'Та сама вага, більше повторів — це справжня сила.';
+
+  @override
+  String get prCheerReps2 => 'Ці зайві повтори — шлях до наступної ваги.';
+
+  @override
+  String get prCheerOneRm1 => 'Твій розрахунковий максимум щойно зріс.';
+
+  @override
+  String get prCheerOneRm2 => 'Ти ще ніколи не був таким сильним у цій вправі.';
+
+  @override
+  String get prCheerVolume1 => 'Найбільший обсяг роботи тут.';
+
+  @override
+  String get prCheerVolume2 => 'Більше загальної роботи — так ростуть м\'язи.';
+
+  @override
+  String get prCheerFirst1 => 'Кожен рекорд десь починається.';
+
+  @override
+  String get prCheerFirst2 => 'Прийти — це перший повтор. Чудово.';
 
   @override
   String get bodySection => 'Тіло';

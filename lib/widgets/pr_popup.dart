@@ -21,13 +21,25 @@ const _prConfetti = [
 
 /// A short, loud "new record" card that drops in from the top, throws
 /// confetti and gets out of the way on its own (or on tap).
-void showPrPopup(BuildContext context, PrEvent pr) {
+///
+/// [onClosed] fires once the card has fully left, so callers can queue PR
+/// events instead of stacking several overlays on top of each other.
+void showPrPopup(BuildContext context, PrEvent pr, {VoidCallback? onClosed}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
-  if (overlay == null) return;
+  if (overlay == null) {
+    onClosed?.call();
+    return;
+  }
   final themes = InheritedTheme.capture(from: context, to: overlay.context);
   late final OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (_) => themes.wrap(PrPopup(pr: pr, onDone: () => entry.remove())),
+    builder: (_) => themes.wrap(PrPopup(
+      pr: pr,
+      onDone: () {
+        entry.remove();
+        onClosed?.call();
+      },
+    )),
   );
   overlay.insert(entry);
   celebrate(context, colors: _prConfetti);
@@ -87,40 +99,46 @@ class _PrPopupState extends State<PrPopup> with SingleTickerProviderStateMixin {
         PrKind.oneRm => t.prKindOneRm,
         PrKind.reps => t.prKindReps,
         PrKind.volume => t.prKindVolume,
+        PrKind.first => t.prKindFirst,
       };
 
   String get _line {
     final pr = widget.pr;
     final id = pr.exerciseId;
+    final set = pr.weightKg > 0 ? '${fit.weightLabelFor(id, pr.weightKg)} × ${pr.reps}' : '× ${pr.reps}';
     return switch (pr.kind) {
-      PrKind.weight => '${fit.weightLabelFor(id, pr.weightKg)} × ${pr.reps}',
-      PrKind.oneRm => '${fit.weightLabelFor(id, pr.weightKg)} × ${pr.reps} · '
-          '${t.oneRmEst(fit.weightLabelFor(id, pr.value))}',
-      PrKind.reps => '${pr.reps} × ${fit.weightLabelFor(id, pr.weightKg)}',
+      PrKind.weight || PrKind.reps || PrKind.first => set,
+      PrKind.oneRm => '$set · ${t.oneRmEst(fit.weightLabelFor(id, pr.value))}',
       PrKind.volume => fit.weightLabelFor(id, pr.value),
     };
   }
 
-  String get _before {
+  /// How far past the old best this went — the concrete number is what
+  /// makes a record feel earned rather than a generic badge.
+  String get _gain {
     final pr = widget.pr;
-    if (pr.previous <= 0) return '';
-    final was = switch (pr.kind) {
-      PrKind.reps => '${pr.previous.round()}',
-      _ => fit.weightLabelFor(pr.exerciseId, pr.previous),
+    return switch (pr.kind) {
+      PrKind.first => t.prBaseline,
+      PrKind.reps => t.prRepsDelta((pr.value - pr.previous).round()),
+      _ => t.prDelta(fit.weightLabelFor(pr.exerciseId, pr.value - pr.previous)),
     };
-    return t.prWas(was);
   }
 
   String get _cheer {
-    final lines = [t.prCheer1, t.prCheer2, t.prCheer3, t.prCheer4, t.prCheer5];
-    return lines[widget.pr.name.hashCode.abs() % lines.length];
+    final (a, b) = switch (widget.pr.kind) {
+      PrKind.weight => (t.prCheerWeight1, t.prCheerWeight2),
+      PrKind.oneRm => (t.prCheerOneRm1, t.prCheerOneRm2),
+      PrKind.reps => (t.prCheerReps1, t.prCheerReps2),
+      PrKind.volume => (t.prCheerVolume1, t.prCheerVolume2),
+      PrKind.first => (t.prCheerFirst1, t.prCheerFirst2),
+    };
+    return fit.prTick.isEven ? a : b;
   }
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final top = MediaQuery.viewPaddingOf(context).top;
-    final before = _before;
     return Positioned(
       left: 16,
       right: 16,
@@ -147,59 +165,67 @@ class _PrPopupState extends State<PrPopup> with SingleTickerProviderStateMixin {
               HapticFeedback.selectionClick();
               _close();
             },
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
-              decoration: BoxDecoration(
-                color: gc.bgRaised,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: gc.brass.withValues(alpha: 0.55), width: 1.2),
-                boxShadow: [
-                  BoxShadow(color: gc.brass.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 10)),
-                  const BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 12)),
-                ],
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [gc.brass, gc.accent],
+            child: Material(
+              type: MaterialType.transparency,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
+                decoration: BoxDecoration(
+                  color: gc.bgRaised,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: gc.brass.withValues(alpha: 0.55), width: 1.2),
+                  boxShadow: [
+                    BoxShadow(color: gc.brass.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 10)),
+                    const BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 12)),
+                  ],
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [gc.brass, gc.accent],
+                        ),
+                      ),
+                      child: Icon(PhosphorIconsFill.trophy, size: 22, color: gc.bg),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_title.toUpperCase(),
+                              style: AppTheme.f(10.5, weight: FontWeight.w800, color: gc.brass, letterSpacing: 1.4)),
+                          const SizedBox(height: 3),
+                          Text(t.catalogName(widget.pr.exerciseId, widget.pr.name),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
+                          const SizedBox(height: 2),
+                          Text(_line,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
+                          const SizedBox(height: 2),
+                          Text(_gain,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.f(12.5, weight: FontWeight.w800, color: gc.brass)),
+                          const SizedBox(height: 5),
+                          Text(_cheer,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.f(12, weight: FontWeight.w600, color: gc.accent)),
+                        ],
                       ),
                     ),
-                    child: Icon(PhosphorIconsFill.trophy, size: 22, color: gc.bg),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_title.toUpperCase(),
-                            style: AppTheme.f(10.5, weight: FontWeight.w800, color: gc.brass, letterSpacing: 1.4)),
-                        const SizedBox(height: 3),
-                        Text(t.catalogName(widget.pr.exerciseId, widget.pr.name),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
-                        const SizedBox(height: 2),
-                        Text(before.isEmpty ? _line : '$_line · $before',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
-                        const SizedBox(height: 5),
-                        Text(_cheer,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.f(12, weight: FontWeight.w600, color: gc.accent)),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

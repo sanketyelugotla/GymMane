@@ -3053,29 +3053,61 @@ class AppLocalizationsIt extends AppLocalizations {
   String get prKindVolume => 'Nuovo record di volume';
 
   @override
-  String prWas(String value) {
-    return 'prima $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'dal $date';
   }
 
   @override
-  String get prCheer1 => 'Non sei mai stato così forte.';
+  String get prKindFirst => 'Primo registrato';
 
   @override
-  String get prCheer2 => 'Progressi che si sentono. Continua così.';
+  String prDelta(String value) {
+    return '+$value sul tuo record';
+  }
 
   @override
-  String get prCheer3 => 'Hai appena battuto il te di prima.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n rip. sul tuo record',
+      one: '+1 rip. sul tuo record',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'Ecco cosa succede quando ci si presenta.';
+  String get prBaseline => 'il tuo punto di partenza';
 
   @override
-  String get prCheer5 => 'Nuovo tetto. Alziamolo di nuovo.';
+  String get prCheerWeight1 => 'Il carico più pesante mai sollevato.';
+
+  @override
+  String get prCheerWeight2 => 'Nuovo tetto. Alziamolo di nuovo.';
+
+  @override
+  String get prCheerReps1 => 'Stesso peso, più ripetizioni: questa è vera forza.';
+
+  @override
+  String get prCheerReps2 => 'Quelle ripetizioni in più faranno salire il peso.';
+
+  @override
+  String get prCheerOneRm1 => 'Il tuo massimale stimato è appena salito.';
+
+  @override
+  String get prCheerOneRm2 => 'Mai stato così forte su questo esercizio.';
+
+  @override
+  String get prCheerVolume1 => 'Il lavoro più grande mai fatto qui.';
+
+  @override
+  String get prCheerVolume2 => 'Più lavoro totale: così si costruisce muscolo.';
+
+  @override
+  String get prCheerFirst1 => 'Ogni record parte da qualche parte.';
+
+  @override
+  String get prCheerFirst2 => 'Esserci è la prima ripetizione. Ottimo lavoro.';
 
   @override
   String get bodySection => 'Corpo';

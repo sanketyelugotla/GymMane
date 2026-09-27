@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
@@ -72,24 +73,52 @@ void main() {
       fit.saveAndExit();
     });
 
-    test('more reps at the same weight is a strength record, not a weight one', () {
+    test('more reps at a weight lifted before is a rep record', () {
       logPast([LoggedSet(8, 60)]);
       startBench();
       doSet(0, 60, 12);
-      expect(fit.lastPr!.kind, PrKind.oneRm);
-      expect(fit.lastPr!.reps, 12);
+      expect(fit.lastPr!.kind, PrKind.reps);
+      expect(fit.lastPr!.value, 12);
+      expect(fit.lastPr!.previous, 8);
       fit.saveAndExit();
     });
 
-    test('the first ever session sets the baseline instead of celebrating', () {
+    test('the first ever set gets one "first log" card, then the session is the baseline', () {
       startBench();
       final tick = fit.prTick;
-      doSet(0, 100, 5);
-      expect(fit.prTick, tick);
+      doSet(0, 60, 5);
+      expect(fit.prTick, tick + 1);
+      expect(fit.lastPr!.kind, PrKind.first);
+      doSet(1, 80, 5);
+      doSet(2, 100, 5);
+      expect(fit.prTick, tick + 1, reason: 'ramping up in the first session is not a string of records');
       fit.saveAndExit();
     });
 
-    test('repeating the same lift twice in one session celebrates once', () {
+    test('lighter warm-up or back-off sets never count as rep records', () {
+      logPast([LoggedSet(5, 100), LoggedSet(5, 100), LoggedSet(5, 100)]); // 1500 kg, so no volume record
+      startBench();
+      final tick = fit.prTick;
+      doSet(0, 50, 6);
+      doSet(1, 70, 12);
+      expect(fit.prTick, tick, reason: '50 kg and 70 kg were never lifted before');
+      fit.saveAndExit();
+    });
+
+    test('a 1RM record needs a clear gain from a strength-range set', () {
+      logPast([for (var i = 0; i < 6; i++) LoggedSet(5, 100)]); // 1RM 116.7, 3000 kg total
+      startBench();
+      final tick = fit.prTick;
+      doSet(0, 97.5, 6); // 117.0 — under 1% better
+      doSet(1, 60, 25); // 110 but 25 reps: estimate is unreliable anyway
+      expect(fit.prTick, tick);
+      doSet(2, 95, 9); // 123.5 at a weight not lifted before
+      expect(fit.prTick, tick + 1);
+      expect(fit.lastPr!.kind, PrKind.oneRm);
+      fit.saveAndExit();
+    });
+
+    test('one set record per exercise per session, volume still gets its own', () {
       logPast([LoggedSet(5, 60)]);
       startBench();
       doSet(0, 80, 5);
@@ -101,8 +130,7 @@ void main() {
       doSet(2, 80, 5);
       expect(fit.prTick, tick + 1, reason: 'nothing new in set 3');
       doSet(3, 82.5, 5);
-      expect(fit.prTick, tick + 2);
-      expect(fit.lastPr!.kind, PrKind.weight);
+      expect(fit.prTick, tick + 1, reason: 'a heavier set later in the pyramid stays quiet');
       fit.saveAndExit();
     });
 
@@ -196,6 +224,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(PrPopup), findsOneWidget);
     expect(find.text(t.prKindWeight.toUpperCase()), findsOneWidget);
+    // Without a Material ancestor overlay text renders with the debug
+    // double underline.
+    expect(
+        find.descendant(of: find.byType(PrPopup), matching: find.byType(Material)), findsOneWidget);
 
     await tester.pump(PrPopup.stay);
     await tester.pump(const Duration(milliseconds: 400));

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../models/pr.dart';
 import '../screens/about_screen.dart';
 import '../screens/ai_plan_screen.dart';
 import '../screens/compare_screen.dart';
@@ -129,13 +130,33 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
+  final List<PrEvent> _prQueue = [];
+  bool _prShowing = false;
+
   void _newPr() {
     if (fit.prTick == _prTick) return;
     _prTick = fit.prTick;
     final pr = fit.lastPr;
     if (!mounted || pr == null) return;
+    _prQueue.add(pr);
+    _drainPrQueue();
+  }
+
+  // Popups queue and show one at a time — firing them concurrently would
+  // stack overlapping overlay cards on top of each other.
+  void _drainPrQueue() {
+    if (_prShowing || _prQueue.isEmpty) return;
+    _prShowing = true;
+    final pr = _prQueue.removeAt(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showPrPopup(context, pr);
+      if (!mounted) {
+        _prShowing = false;
+        return;
+      }
+      showPrPopup(context, pr, onClosed: () {
+        _prShowing = false;
+        if (mounted) _drainPrQueue();
+      });
     });
   }
 

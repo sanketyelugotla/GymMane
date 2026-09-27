@@ -2919,29 +2919,56 @@ class AppLocalizationsZh extends AppLocalizations {
   String get prKindVolume => '容量新纪录';
 
   @override
-  String prWas(String value) {
-    return '此前 $value';
-  }
-
-  @override
   String prSince(String date) {
     return '自 $date';
   }
 
   @override
-  String get prCheer1 => '这是你有史以来最强的状态。';
+  String get prKindFirst => '首次记录';
 
   @override
-  String get prCheer2 => '看得见的进步。继续堆。';
+  String prDelta(String value) {
+    return '比最佳 +$value';
+  }
 
   @override
-  String get prCheer3 => '过去的你刚刚被超越。';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '比最佳多 $n 次');
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => '坚持就是这个样子。';
+  String get prBaseline => '你的基准';
 
   @override
-  String get prCheer5 => '新的上限。再往上抬。';
+  String get prCheerWeight1 => '你举过的最重重量。';
+
+  @override
+  String get prCheerWeight2 => '新的上限。再往上抬。';
+
+  @override
+  String get prCheerReps1 => '同样重量，更多次数——这才是真力量。';
+
+  @override
+  String get prCheerReps2 => '这些多出来的次数，就是下次加重的底气。';
+
+  @override
+  String get prCheerOneRm1 => '你的预估最大重量刚刚提高了。';
+
+  @override
+  String get prCheerOneRm2 => '这个动作上你从未这么强过。';
+
+  @override
+  String get prCheerVolume1 => '你在这里做过的最大训练量。';
+
+  @override
+  String get prCheerVolume2 => '总训练量更多——肌肉就是这样长出来的。';
+
+  @override
+  String get prCheerFirst1 => '每个纪录都有个起点。';
+
+  @override
+  String get prCheerFirst2 => '坚持出现就是第一次。干得好。';
 
   @override
   String get bodySection => '身体';
@@ -5872,29 +5899,56 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get prKindVolume => '總量新紀錄';
 
   @override
-  String prWas(String value) {
-    return '先前 $value';
-  }
-
-  @override
   String prSince(String date) {
     return '自 $date';
   }
 
   @override
-  String get prCheer1 => '這是你有史以來最強的狀態。';
+  String get prKindFirst => '首次紀錄';
 
   @override
-  String get prCheer2 => '感受得到的進步。繼續堆疊。';
+  String prDelta(String value) {
+    return '比最佳 +$value';
+  }
 
   @override
-  String get prCheer3 => '過去的你剛剛被超越。';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '比最佳多 $n 次');
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => '堅持就是這個樣子。';
+  String get prBaseline => '你的基準';
 
   @override
-  String get prCheer5 => '新的上限。再往上抬。';
+  String get prCheerWeight1 => '你舉過的最重重量。';
+
+  @override
+  String get prCheerWeight2 => '新的上限。再往上抬。';
+
+  @override
+  String get prCheerReps1 => '同樣重量，更多次數——這才是真力量。';
+
+  @override
+  String get prCheerReps2 => '這些多出來的次數，就是下次加重的底氣。';
+
+  @override
+  String get prCheerOneRm1 => '你的預估最大重量剛剛提高了。';
+
+  @override
+  String get prCheerOneRm2 => '這個動作上你從未這麼強過。';
+
+  @override
+  String get prCheerVolume1 => '你在這裡做過的最大訓練量。';
+
+  @override
+  String get prCheerVolume2 => '總訓練量更多——肌肉就是這樣長出來的。';
+
+  @override
+  String get prCheerFirst1 => '每個紀錄都有個起點。';
+
+  @override
+  String get prCheerFirst2 => '堅持出現就是第一次。做得好。';
 
   @override
   String get bodySection => '身體';

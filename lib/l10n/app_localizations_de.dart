@@ -3064,29 +3064,61 @@ class AppLocalizationsDe extends AppLocalizations {
   String get prKindVolume => 'Neuer Volumenrekord';
 
   @override
-  String prWas(String value) {
-    return 'vorher $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'seit $date';
   }
 
   @override
-  String get prCheer1 => 'So stark warst du noch nie.';
+  String get prKindFirst => 'Erster Eintrag';
 
   @override
-  String get prCheer2 => 'Fortschritt, den man spürt. Weiter so.';
+  String prDelta(String value) {
+    return '+$value über deiner Bestmarke';
+  }
 
   @override
-  String get prCheer3 => 'Dein früheres Ich wurde gerade geschlagen.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n Wdh. über deiner Bestmarke',
+      one: '+1 Wdh. über deiner Bestmarke',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'So sieht Dranbleiben aus.';
+  String get prBaseline => 'deine Ausgangsbasis';
 
   @override
-  String get prCheer5 => 'Neue Marke. Die heben wir wieder an.';
+  String get prCheerWeight1 => 'So schwer hast du noch nie gehoben.';
+
+  @override
+  String get prCheerWeight2 => 'Neue Marke. Die heben wir wieder an.';
+
+  @override
+  String get prCheerReps1 => 'Gleiches Gewicht, mehr Wdh. – das ist echte Kraft.';
+
+  @override
+  String get prCheerReps2 => 'Diese Extra-Wdh. bringen dich zum nächsten Gewicht.';
+
+  @override
+  String get prCheerOneRm1 => 'Dein geschätztes Maximum ist gerade gestiegen.';
+
+  @override
+  String get prCheerOneRm2 => 'So stark warst du bei dieser Übung noch nie.';
+
+  @override
+  String get prCheerVolume1 => 'So viel Arbeit hast du hier noch nie geleistet.';
+
+  @override
+  String get prCheerVolume2 => 'Mehr Gesamtarbeit – so wächst Muskulatur.';
+
+  @override
+  String get prCheerFirst1 => 'Jeder Rekord fängt irgendwo an.';
+
+  @override
+  String get prCheerFirst2 => 'Dranbleiben ist die erste Wiederholung. Stark.';
 
   @override
   String get bodySection => 'Körper';

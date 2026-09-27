@@ -3051,29 +3051,56 @@ class AppLocalizationsTr extends AppLocalizations {
   String get prKindVolume => 'Yeni hacim rekoru';
 
   @override
-  String prWas(String value) {
-    return 'önceki $value';
-  }
-
-  @override
   String prSince(String date) {
     return '$date tarihinden beri';
   }
 
   @override
-  String get prCheer1 => 'Hiç bu kadar güçlü olmamıştın.';
+  String get prKindFirst => 'İlk kayıt';
 
   @override
-  String get prCheer2 => 'Hissedilen ilerleme. Üstüne koymaya devam.';
+  String prDelta(String value) {
+    return 'En iyinin +$value üstünde';
+  }
 
   @override
-  String get prCheer3 => 'Eski halini az önce geçtin.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'En iyinin +$n tekrar üstünde');
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'Düzenli gelmek böyle görünür.';
+  String get prBaseline => 'başlangıç noktan';
 
   @override
-  String get prCheer5 => 'Yeni tavan. Tekrar yükseltelim.';
+  String get prCheerWeight1 => 'Şimdiye kadar kaldırdığın en ağır yük.';
+
+  @override
+  String get prCheerWeight2 => 'Yeni tavan. Tekrar yükseltelim.';
+
+  @override
+  String get prCheerReps1 => 'Aynı ağırlık, daha çok tekrar — gerçek güç bu.';
+
+  @override
+  String get prCheerReps2 => 'Bu ekstra tekrarlar bir sonraki ağırlığın yolu.';
+
+  @override
+  String get prCheerOneRm1 => 'Tahmini maksimumun az önce yükseldi.';
+
+  @override
+  String get prCheerOneRm2 => 'Bu harekette hiç bu kadar güçlü olmamıştın.';
+
+  @override
+  String get prCheerVolume1 => 'Burada yaptığın en büyük iş hacmi.';
+
+  @override
+  String get prCheerVolume2 => 'Daha fazla toplam iş — kas böyle gelişir.';
+
+  @override
+  String get prCheerFirst1 => 'Her rekor bir yerden başlar.';
+
+  @override
+  String get prCheerFirst2 => 'Gelmek ilk tekrardır. Harika iş.';
 
   @override
   String get bodySection => 'Vücut';

@@ -3049,29 +3049,61 @@ class AppLocalizationsPt extends AppLocalizations {
   String get prKindVolume => 'Novo recorde de volume';
 
   @override
-  String prWas(String value) {
-    return 'antes $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'desde $date';
   }
 
   @override
-  String get prCheer1 => 'Você nunca esteve tão forte.';
+  String get prKindFirst => 'Primeiro registro';
 
   @override
-  String get prCheer2 => 'Progresso de verdade. Continue somando.';
+  String prDelta(String value) {
+    return '+$value acima do seu melhor';
+  }
 
   @override
-  String get prCheer3 => 'Seu eu de antes acabou de ser superado.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n reps acima do seu melhor',
+      one: '+1 rep acima do seu melhor',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'É isso que a constância faz.';
+  String get prBaseline => 'seu ponto de partida';
 
   @override
-  String get prCheer5 => 'Novo teto. Vamos subir de novo.';
+  String get prCheerWeight1 => 'O mais pesado que você já levantou.';
+
+  @override
+  String get prCheerWeight2 => 'Novo teto. Vamos subir de novo.';
+
+  @override
+  String get prCheerReps1 => 'Mesma carga, mais reps — isso é força de verdade.';
+
+  @override
+  String get prCheerReps2 => 'Essas reps extras são o que sobe a carga depois.';
+
+  @override
+  String get prCheerOneRm1 => 'Seu máximo estimado acabou de subir.';
+
+  @override
+  String get prCheerOneRm2 => 'Mais forte do que nunca neste exercício.';
+
+  @override
+  String get prCheerVolume1 => 'O maior trabalho que você já fez aqui.';
+
+  @override
+  String get prCheerVolume2 => 'Mais trabalho total — é assim que se constrói músculo.';
+
+  @override
+  String get prCheerFirst1 => 'Todo recorde começa em algum lugar.';
+
+  @override
+  String get prCheerFirst2 => 'Aparecer é a primeira rep. Mandou bem.';
 
   @override
   String get bodySection => 'Corpo';

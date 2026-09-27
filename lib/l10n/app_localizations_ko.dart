@@ -2973,29 +2973,56 @@ class AppLocalizationsKo extends AppLocalizations {
   String get prKindVolume => '새 볼륨 기록';
 
   @override
-  String prWas(String value) {
-    return '이전 $value';
-  }
-
-  @override
   String prSince(String date) {
     return '$date부터';
   }
 
   @override
-  String get prCheer1 => '지금까지 중 가장 강해졌어요.';
+  String get prKindFirst => '첫 기록';
 
   @override
-  String get prCheer2 => '체감되는 성장. 계속 쌓아가세요.';
+  String prDelta(String value) {
+    return '최고 기록보다 +$value';
+  }
 
   @override
-  String get prCheer3 => '과거의 나를 이겼어요.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '최고 기록보다 +$n회');
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => '꾸준함이 이런 거예요.';
+  String get prBaseline => '나의 기준점';
 
   @override
-  String get prCheer5 => '새로운 천장. 또 올려봅시다.';
+  String get prCheerWeight1 => '지금까지 든 것 중 가장 무겁습니다.';
+
+  @override
+  String get prCheerWeight2 => '새로운 천장. 또 올려봅시다.';
+
+  @override
+  String get prCheerReps1 => '같은 무게, 더 많은 반복 — 진짜 근력입니다.';
+
+  @override
+  String get prCheerReps2 => '이 추가 반복이 다음 무게로 가는 길입니다.';
+
+  @override
+  String get prCheerOneRm1 => '추정 1RM이 방금 올랐습니다.';
+
+  @override
+  String get prCheerOneRm2 => '이 운동에서 가장 강해졌습니다.';
+
+  @override
+  String get prCheerVolume1 => '여기서 한 가장 많은 운동량입니다.';
+
+  @override
+  String get prCheerVolume2 => '총 운동량 증가 — 근육은 이렇게 자랍니다.';
+
+  @override
+  String get prCheerFirst1 => '모든 기록은 어딘가에서 시작됩니다.';
+
+  @override
+  String get prCheerFirst2 => '나타나는 것이 첫 번째 반복입니다. 잘했어요.';
 
   @override
   String get bodySection => '신체';

@@ -3136,29 +3136,62 @@ class AppLocalizationsRu extends AppLocalizations {
   String get prKindVolume => 'Новый рекорд объёма';
 
   @override
-  String prWas(String value) {
-    return 'было $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'с $date';
   }
 
   @override
-  String get prCheer1 => 'Вы ещё никогда не были так сильны.';
+  String get prKindFirst => 'Первая запись';
 
   @override
-  String get prCheer2 => 'Прогресс, который чувствуется. Продолжайте.';
+  String prDelta(String value) {
+    return '+$value к твоему рекорду';
+  }
 
   @override
-  String get prCheer3 => 'Прежний вы только что проиграл.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n повторов к твоему рекорду',
+      few: '+$n повтора к твоему рекорду',
+      one: '+$n повтор к твоему рекорду',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'Вот что даёт постоянство.';
+  String get prBaseline => 'твоя отправная точка';
 
   @override
-  String get prCheer5 => 'Новый потолок. Поднимем его снова.';
+  String get prCheerWeight1 => 'Самый большой вес, что ты поднимал.';
+
+  @override
+  String get prCheerWeight2 => 'Новый потолок. Поднимем его снова.';
+
+  @override
+  String get prCheerReps1 => 'Тот же вес, больше повторов — это настоящая сила.';
+
+  @override
+  String get prCheerReps2 => 'Эти лишние повторы — путь к следующему весу.';
+
+  @override
+  String get prCheerOneRm1 => 'Твой расчётный максимум только что вырос.';
+
+  @override
+  String get prCheerOneRm2 => 'Ты ещё никогда не был так силён в этом упражнении.';
+
+  @override
+  String get prCheerVolume1 => 'Самый большой объём работы здесь.';
+
+  @override
+  String get prCheerVolume2 => 'Больше общей работы — так растут мышцы.';
+
+  @override
+  String get prCheerFirst1 => 'Каждый рекорд с чего-то начинается.';
+
+  @override
+  String get prCheerFirst2 => 'Прийти — это первый повтор. Отлично.';
 
   @override
   String get bodySection => 'Тело';

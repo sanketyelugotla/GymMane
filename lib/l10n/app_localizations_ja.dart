@@ -2958,29 +2958,56 @@ class AppLocalizationsJa extends AppLocalizations {
   String get prKindVolume => 'ボリュームの新記録';
 
   @override
-  String prWas(String value) {
-    return '以前 $value';
-  }
-
-  @override
   String prSince(String date) {
     return '$date から';
   }
 
   @override
-  String get prCheer1 => '今までで一番強くなった。';
+  String get prKindFirst => '初めての記録';
 
   @override
-  String get prCheer2 => '実感できる進歩。積み重ねよう。';
+  String prDelta(String value) {
+    return '自己ベスト +$value';
+  }
 
   @override
-  String get prCheer3 => '過去の自分を超えた。';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '自己ベスト +$n回');
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => '続けてきた成果だ。';
+  String get prBaseline => 'あなたの基準';
 
   @override
-  String get prCheer5 => '新しい天井。また上げよう。';
+  String get prCheerWeight1 => '過去最高の重量です。';
+
+  @override
+  String get prCheerWeight2 => '新しい天井。また上げよう。';
+
+  @override
+  String get prCheerReps1 => '同じ重量で回数アップ。本物の強さです。';
+
+  @override
+  String get prCheerReps2 => 'この追加の1回が、次の重量アップにつながる。';
+
+  @override
+  String get prCheerOneRm1 => '推定最大重量が上がりました。';
+
+  @override
+  String get prCheerOneRm2 => 'この種目で過去最強です。';
+
+  @override
+  String get prCheerVolume1 => 'ここで過去最大の仕事量です。';
+
+  @override
+  String get prCheerVolume2 => '総ボリュームアップ。筋肉はこうして育つ。';
+
+  @override
+  String get prCheerFirst1 => 'どんな記録もここから始まる。';
+
+  @override
+  String get prCheerFirst2 => '続けることが最初の1回。ナイス。';
 
   @override
   String get bodySection => '体';

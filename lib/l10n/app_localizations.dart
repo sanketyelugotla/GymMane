@@ -5468,47 +5468,95 @@ abstract class AppLocalizations {
   /// **'New volume record'**
   String get prKindVolume;
 
-  /// No description provided for @prWas.
-  ///
-  /// In en, this message translates to:
-  /// **'was {value}'**
-  String prWas(String value);
-
   /// No description provided for @prSince.
   ///
   /// In en, this message translates to:
   /// **'since {date}'**
   String prSince(String date);
 
-  /// No description provided for @prCheer1.
+  /// No description provided for @prKindFirst.
   ///
   /// In en, this message translates to:
-  /// **'That\'s the strongest you\'ve ever been.'**
-  String get prCheer1;
+  /// **'First one logged'**
+  String get prKindFirst;
 
-  /// No description provided for @prCheer2.
+  /// No description provided for @prDelta.
   ///
   /// In en, this message translates to:
-  /// **'Progress you can feel. Keep stacking it.'**
-  String get prCheer2;
+  /// **'+{value} over your best'**
+  String prDelta(String value);
 
-  /// No description provided for @prCheer3.
+  /// No description provided for @prRepsDelta.
   ///
   /// In en, this message translates to:
-  /// **'Past you just got beaten. Nice.'**
-  String get prCheer3;
+  /// **'{n, plural, =1{+1 rep over your best} other{+{n} reps over your best}}'**
+  String prRepsDelta(int n);
 
-  /// No description provided for @prCheer4.
+  /// No description provided for @prBaseline.
   ///
   /// In en, this message translates to:
-  /// **'This is what showing up looks like.'**
-  String get prCheer4;
+  /// **'your baseline'**
+  String get prBaseline;
 
-  /// No description provided for @prCheer5.
+  /// No description provided for @prCheerWeight1.
+  ///
+  /// In en, this message translates to:
+  /// **'Heaviest you\'ve ever lifted.'**
+  String get prCheerWeight1;
+
+  /// No description provided for @prCheerWeight2.
   ///
   /// In en, this message translates to:
   /// **'New ceiling. Let\'s raise it again.'**
-  String get prCheer5;
+  String get prCheerWeight2;
+
+  /// No description provided for @prCheerReps1.
+  ///
+  /// In en, this message translates to:
+  /// **'Same weight, more reps — that\'s real strength.'**
+  String get prCheerReps1;
+
+  /// No description provided for @prCheerReps2.
+  ///
+  /// In en, this message translates to:
+  /// **'Those extra reps are how the weight goes up next.'**
+  String get prCheerReps2;
+
+  /// No description provided for @prCheerOneRm1.
+  ///
+  /// In en, this message translates to:
+  /// **'Your estimated max just went up.'**
+  String get prCheerOneRm1;
+
+  /// No description provided for @prCheerOneRm2.
+  ///
+  /// In en, this message translates to:
+  /// **'Stronger than you\'ve ever been on this lift.'**
+  String get prCheerOneRm2;
+
+  /// No description provided for @prCheerVolume1.
+  ///
+  /// In en, this message translates to:
+  /// **'Most work you\'ve ever done here.'**
+  String get prCheerVolume1;
+
+  /// No description provided for @prCheerVolume2.
+  ///
+  /// In en, this message translates to:
+  /// **'More total work — that\'s what builds muscle.'**
+  String get prCheerVolume2;
+
+  /// No description provided for @prCheerFirst1.
+  ///
+  /// In en, this message translates to:
+  /// **'Every record starts somewhere.'**
+  String get prCheerFirst1;
+
+  /// No description provided for @prCheerFirst2.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing up is the first rep. Nice work.'**
+  String get prCheerFirst2;
 
   /// No description provided for @bodySection.
   ///

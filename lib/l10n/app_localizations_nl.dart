@@ -3056,29 +3056,61 @@ class AppLocalizationsNl extends AppLocalizations {
   String get prKindVolume => 'Nieuw volumerecord';
 
   @override
-  String prWas(String value) {
-    return 'was $value';
-  }
-
-  @override
   String prSince(String date) {
     return 'sinds $date';
   }
 
   @override
-  String get prCheer1 => 'Sterker dan je ooit bent geweest.';
+  String get prKindFirst => 'Eerste keer gelogd';
 
   @override
-  String get prCheer2 => 'Vooruitgang die je voelt. Blijf stapelen.';
+  String prDelta(String value) {
+    return '+$value boven je beste';
+  }
 
   @override
-  String get prCheer3 => 'Je oude ik is zojuist verslagen.';
+  String prRepsDelta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+$n herh. boven je beste',
+      one: '+1 herh. boven je beste',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get prCheer4 => 'Zo ziet komen opdagen eruit.';
+  String get prBaseline => 'je startpunt';
 
   @override
-  String get prCheer5 => 'Nieuw plafond. Nog een keer omhoog.';
+  String get prCheerWeight1 => 'Het zwaarste dat je ooit hebt getild.';
+
+  @override
+  String get prCheerWeight2 => 'Nieuw plafond. Nog een keer omhoog.';
+
+  @override
+  String get prCheerReps1 => 'Zelfde gewicht, meer herhalingen — dat is echte kracht.';
+
+  @override
+  String get prCheerReps2 => 'Die extra herhalingen maken het volgende gewicht mogelijk.';
+
+  @override
+  String get prCheerOneRm1 => 'Je geschatte max is net gestegen.';
+
+  @override
+  String get prCheerOneRm2 => 'Nooit zo sterk geweest op deze oefening.';
+
+  @override
+  String get prCheerVolume1 => 'Het meeste werk dat je hier ooit deed.';
+
+  @override
+  String get prCheerVolume2 => 'Meer totaal werk — zo bouw je spier.';
+
+  @override
+  String get prCheerFirst1 => 'Elk record begint ergens.';
+
+  @override
+  String get prCheerFirst2 => 'Komen opdagen is de eerste herhaling. Goed bezig.';
 
   @override
   String get bodySection => 'Lichaam';

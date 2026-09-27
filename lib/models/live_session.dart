@@ -81,6 +81,10 @@ class WorkoutSession {
   /// Exercises whose volume record was already celebrated this session.
   final Set<String> volumePrShown = {};
 
+  /// Exercises that already popped a set record (weight, reps, 1RM or first
+  /// log) this session — later improvements still count, just quietly.
+  final Set<String> setPrShown = {};
+
   int? get restRemaining {
     final frozen = restFrozen;
     if (frozen != null) return frozen;
@@ -107,6 +111,7 @@ class WorkoutSession {
         'ss': summarySets,
         'sd': summaryDuration,
         if (volumePrShown.isNotEmpty) 'vp': volumePrShown.toList(),
+        if (setPrShown.isNotEmpty) 'sp': setPrShown.toList(),
       };
 
   factory WorkoutSession.fromJson(Map<String, dynamic> j) => WorkoutSession()
@@ -121,5 +126,6 @@ class WorkoutSession {
     ..summaryVolume = (j['sv'] as num?)?.toInt()
     ..summarySets = (j['ss'] as num?)?.toInt()
     ..summaryDuration = (j['sd'] as num?)?.toInt()
-    ..volumePrShown.addAll(((j['vp'] as List?) ?? const []).cast<String>());
+    ..volumePrShown.addAll(((j['vp'] as List?) ?? const []).cast<String>())
+    ..setPrShown.addAll(((j['sp'] as List?) ?? const []).cast<String>());
 }

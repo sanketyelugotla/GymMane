@@ -425,7 +425,6 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final st = ex.sets[setIdx];
     if (!st.counts || st.reps <= 0 || modeOf(ex.id).isNotEmpty) return;
     final history = exerciseHistory(ex.id);
-    if (history.isEmpty) return; // the first session only sets the baseline
 
     // Baseline = everything ever logged plus the sets already ticked in this
     // session, so a repeat of the same weight isn't celebrated twice.
@@ -436,28 +435,42 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final past = StatsState.prFromHistory([
       for (final r in history) (date: r.date, ex: r.ex),
       (date: null, ex: earlier),
-    ])!;
+    ]);
     final set = st.logged;
-    final repsOnly = isRepsOnly(ex.id) || st.weight <= 0;
 
+    // Never done before: one "first log" card, then the rest of this session
+    // quietly becomes the baseline instead of every ramp-up set popping.
+    if (past == null) {
+      if (s.setPrShown.add(ex.id)) _emitPr(_pr(ex, PrKind.first, set.weight, 0, set));
+      return;
+    }
+
+    final repsOnly = isRepsOnly(ex.id) || st.weight <= 0;
+    final pastSets = [for (final r in history) ...r.ex.workingSets, ...earlier.workingSets];
     PrEvent? event;
-    if (!repsOnly && set.weight > past.topWeight) {
-      event = _pr(ex, PrKind.weight, set.weight, past.topWeight, set);
-    } else if (!repsOnly && set.oneRm > past.oneRm + 0.01) {
-      event = _pr(ex, PrKind.oneRm, set.oneRm, past.oneRm, set);
-    } else {
-      var bestReps = 0;
-      for (final r in history) {
-        for (final x in r.ex.workingSets) {
-          if (x.weight >= set.weight) bestReps = math.max(bestReps, x.reps);
+    // One set record per exercise per session: a pyramid of heavier sets is
+    // still logged as progress, it just doesn't interrupt every set.
+    if (!s.setPrShown.contains(ex.id)) {
+      if (!repsOnly && set.weight > past.topWeight) {
+        event = _pr(ex, PrKind.weight, set.weight, past.topWeight, set);
+      } else {
+        // More reps only means something at a weight you've actually lifted
+        // before — otherwise any warm-up or back-off set lighter than usual
+        // would "beat" the reps done at heavier weights.
+        final seen = repsOnly || pastSets.any((x) => (x.weight - set.weight).abs() < 0.01);
+        var bestReps = 0;
+        for (final x in pastSets) {
+          if (x.weight >= set.weight - 0.01) bestReps = math.max(bestReps, x.reps);
+        }
+        if (seen && bestReps > 0 && set.reps > bestReps) {
+          event = _pr(ex, PrKind.reps, set.reps.toDouble(), bestReps.toDouble(), set);
+        } else if (!repsOnly && set.reps <= 12 && set.oneRm >= past.oneRm + math.max(0.5, past.oneRm * 0.01)) {
+          // The 1RM estimate drifts at high reps and a gram's gain is noise,
+          // so only a clear jump from a strength-range set counts.
+          event = _pr(ex, PrKind.oneRm, set.oneRm, past.oneRm, set);
         }
       }
-      for (final x in earlier.workingSets) {
-        if (x.weight >= set.weight) bestReps = math.max(bestReps, x.reps);
-      }
-      if (set.reps > bestReps) {
-        event = _pr(ex, PrKind.reps, set.reps.toDouble(), bestReps.toDouble(), set);
-      }
+      if (event != null) s.setPrShown.add(ex.id);
     }
 
     if (event == null && !repsOnly && !s.volumePrShown.contains(ex.id)) {
@@ -476,7 +489,10 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
         );
       }
     }
-    if (event == null) return;
+    if (event != null) _emitPr(event);
+  }
+
+  void _emitPr(PrEvent event) {
     lastPr = event;
     prTick++;
   }
