@@ -209,6 +209,7 @@ class SessionScreen extends StatelessWidget {
   }
 
   Widget _exerciseHeader(BuildContext context, GymColors gc, SessionExercise? ex) {
+    final oneRm = ex == null || fit.modeOf(ex.id).isNotEmpty ? null : fit.exercisePr(ex.id)?.oneRm;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -234,6 +235,11 @@ class SessionScreen extends StatelessWidget {
           child: Text(muscleLabel(ex?.primary ?? ''),
               style: AppTheme.f(12, weight: FontWeight.w600, color: gc.ember)),
         ),
+        if (ex != null && oneRm != null && oneRm > 0) ...[
+          const SizedBox(height: 8),
+          Text(t.oneRmEst(fit.weightLabelFor(ex.id, oneRm)),
+              style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
+        ],
         if (ex != null && fit.lastSummaryFor(ex.id) != null) ...[
           const SizedBox(height: 10),
           GestureDetector(
