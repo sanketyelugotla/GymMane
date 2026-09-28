@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -53,7 +57,9 @@ class SessionScreen extends StatelessWidget {
     final demo = ex == null ? 'off' : fit.demoSize;
     final mode = ex == null ? '' : fit.modeOf(ex.id);
     final second = _secondAction(gc, ex, exIdx, mode, repsOnly);
-    return Column(
+    return _ExerciseSwipe(
+      enabled: !locked && s.exercises.length > 1,
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         s.manual ? _manualBar(gc, s) : _liveBar(gc, locked),
@@ -193,6 +199,7 @@ class SessionScreen extends StatelessWidget {
           ]),
         ),
       ],
+      ),
     );
   }
 
@@ -1506,6 +1513,133 @@ Widget _addRow(BuildContext sheetCtx, GymColors gc, Exercise ex) {
   );
 }
 
+// Shared between the swipe surface and the stages it moves: the live drag
+// offset, and which index a committed swipe is heading to so the stages can
+// pick the swipe transition instead of the button one.
+class _SwipeScope extends InheritedWidget {
+  const _SwipeScope({required this.drag, required this.target, required super.child});
+
+  final ValueListenable<double> drag;
+  final int? Function() target;
+
+  static _SwipeScope? of(BuildContext context) => context.getInheritedWidgetOfExactType<_SwipeScope>();
+
+  @override
+  bool updateShouldNotify(_SwipeScope old) => false;
+}
+
+// A sideways drag anywhere on the live session carries the exercise with the
+// finger; letting go past the threshold (or flicking) moves to the neighbour,
+// otherwise it springs back. Set rows keep their own swipe-to-delete: they sit
+// deeper in the tree, so the gesture arena hands them the drag first.
+class _ExerciseSwipe extends StatefulWidget {
+  const _ExerciseSwipe({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_ExerciseSwipe> createState() => _ExerciseSwipeState();
+}
+
+class _ExerciseSwipeState extends State<_ExerciseSwipe> with SingleTickerProviderStateMixin {
+  static const _flick = 450.0;
+  static const _reach = 0.28;
+  static const _band = 60.0;
+
+  final _drag = ValueNotifier<double>(0);
+  late final AnimationController _anim = AnimationController.unbounded(vsync: this)..addListener(() => _drag.value = _anim.value);
+  double _raw = 0;
+  bool _armed = false;
+  int? _target;
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    _drag.dispose();
+    super.dispose();
+  }
+
+  double get _width => MediaQuery.sizeOf(context).width;
+
+  bool _hasNeighbour(double dx) {
+    final s = fit.session;
+    if (s == null || dx == 0) return false;
+    return dx < 0 ? s.currentIndex < s.exercises.length - 1 : s.currentIndex > 0;
+  }
+
+  void _start(DragStartDetails _) {
+    _anim.stop();
+    _raw = _drag.value;
+    _armed = _raw.abs() > _width * _reach;
+  }
+
+  void _update(DragUpdateDetails d) {
+    _raw += d.delta.dx;
+    // Past the first or last exercise the drag gives, but only a little.
+    _drag.value = _hasNeighbour(_raw)
+        ? _raw
+        : _raw.sign * _band * (1 - math.exp(-_raw.abs() / (_band * 2.5)));
+    final armed = _hasNeighbour(_raw) && _raw.abs() > _width * _reach;
+    if (armed && !_armed) HapticFeedback.selectionClick();
+    _armed = armed;
+  }
+
+  void _end(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    final flick = v.abs() > _flick && v.sign == _raw.sign;
+    if ((flick || _armed) && _hasNeighbour(_raw)) {
+      _commit(_raw < 0);
+    } else {
+      _settle(v);
+    }
+    _armed = false;
+  }
+
+  void _settle([double velocity = 0]) {
+    _anim.value = _drag.value;
+    _anim.animateWith(SpringSimulation(
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 520, ratio: 1),
+      _drag.value,
+      0,
+      velocity,
+    ));
+  }
+
+  Future<void> _commit(bool next) async {
+    final w = _width;
+    _anim.value = _drag.value;
+    try {
+      await _anim
+          .animateTo(next ? -w : w, duration: const Duration(milliseconds: 170), curve: Curves.easeOutCubic)
+          .orCancel;
+    } on TickerCanceled {
+      return; // caught again mid-flight; the new drag owns it now
+    }
+    if (!mounted || fit.session == null) return;
+    _target = fit.session!.currentIndex + (next ? 1 : -1);
+    next ? fit.nextExercise() : fit.prevExercise();
+    _anim.value = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _target = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _SwipeScope(
+      drag: _drag,
+      target: () => _target,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: widget.enabled ? _start : null,
+        onHorizontalDragUpdate: widget.enabled ? _update : null,
+        onHorizontalDragEnd: widget.enabled ? _end : null,
+        onHorizontalDragCancel: widget.enabled ? _settle : null,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class _ExerciseStage extends StatefulWidget {
   const _ExerciseStage({required this.index, required this.child, this.haptic = false, this.autoMoves});
 
@@ -1520,12 +1654,14 @@ class _ExerciseStage extends StatefulWidget {
 
 class _ExerciseStageState extends State<_ExerciseStage> {
   double _dir = 1;
+  bool _swiped = false;
 
   @override
   void didUpdateWidget(_ExerciseStage old) {
     super.didUpdateWidget(old);
     if (old.index == widget.index) return;
     _dir = widget.index > old.index ? 1 : -1;
+    _swiped = _SwipeScope.of(context)?.target() == widget.index;
     if (!widget.haptic) return;
     HapticFeedback.selectionClick();
     if (widget.autoMoves != old.autoMoves) _announce();
@@ -1544,23 +1680,44 @@ class _ExerciseStageState extends State<_ExerciseStage> {
         duration: const Duration(milliseconds: 1900));
   }
 
+  // Only the showing exercise follows the finger; one on its way out stays put.
+  Widget _follow(int index, Widget child) {
+    final drag = _SwipeScope.of(context)?.drag;
+    if (drag == null) return child;
+    return ValueListenableBuilder<double>(
+      valueListenable: drag,
+      child: RepaintBoundary(child: child),
+      builder: (context, d, child) {
+        if (d == 0 || index != widget.index) return child!;
+        final w = MediaQuery.sizeOf(context).width;
+        return Opacity(
+          opacity: (1 - d.abs() / w * 0.6).clamp(0.0, 1.0),
+          child: Transform.translate(offset: Offset(d, 0), child: child),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final current = widget.index;
     final dir = _dir;
+    final swiped = _swiped;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 520),
-      switchInCurve: const Interval(0.3, 1, curve: Curves.easeOutCubic),
+      duration: Duration(milliseconds: swiped ? 340 : 520),
+      switchInCurve: swiped ? Curves.easeOutCubic : const Interval(0.3, 1, curve: Curves.easeOutCubic),
       switchOutCurve: const Interval(0.55, 1, curve: Curves.easeInCubic),
       transitionBuilder: (child, animation) {
         final incoming = (child.key as ValueKey?)?.value == current;
-        final from = Offset(incoming ? 0.5 * dir : -0.5 * dir, 0);
+        // After a swipe the old exercise already left with the finger, so it
+        // stays hidden and the new one glides in from the far edge.
+        final from = Offset(incoming ? (swiped ? 1.0 : 0.5) * dir : -0.5 * dir, 0);
         return FadeTransition(
-          opacity: animation,
+          opacity: swiped && !incoming ? kAlwaysDismissedAnimation : animation,
           child: SlideTransition(
             position: Tween<Offset>(begin: from, end: Offset.zero).animate(animation),
             child: ScaleTransition(
-              scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
+              scale: Tween<double>(begin: swiped ? 0.98 : 0.94, end: 1).animate(animation),
               child: child,
             ),
           ),
@@ -1573,7 +1730,7 @@ class _ExerciseStageState extends State<_ExerciseStage> {
           ?currentChild,
         ],
       ),
-      child: KeyedSubtree(key: ValueKey(current), child: widget.child),
+      child: KeyedSubtree(key: ValueKey(current), child: _follow(current, widget.child)),
     );
   }
 }

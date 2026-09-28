@@ -6,6 +6,7 @@ import 'package:gymmane/models/pr.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/home_screen.dart';
 import 'package:gymmane/screens/progress_screen.dart';
+import 'package:gymmane/screens/session_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -257,6 +258,56 @@ void main() {
     await tester.fling(find.byType(HomeScreen), const Offset(0, -300), 900);
     await tester.pump(const Duration(milliseconds: 600));
     expect(fit.route, 'home', reason: 'scrolling is not a tab swipe');
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('swiping sideways in a live session moves between exercises', (tester) async {
+    final chest = fit.allExercises.where((e) => e.primary == 'chest').take(3).map((e) => e.id).toList();
+    fit.startWorkout();
+    fit.toggleMuscle('chest');
+    fit.trainContinue();
+    fit.sessionPicks
+      ..clear()
+      ..addAll(chest);
+    fit.startSession();
+    fit.endCountdown();
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await tester.pumpWidget(const GymManeApp());
+    await settle();
+    expect(fit.session!.currentIndex, 0);
+
+    Finder name() {
+      final ex = fit.currentExercise!;
+      return find.descendant(of: find.byType(SessionScreen), matching: find.text(t.catalogName(ex.id, ex.name))).first;
+    }
+
+    await tester.fling(name(), const Offset(-260, 0), 900);
+    await settle();
+    expect(fit.session!.currentIndex, 1);
+
+    await tester.fling(name(), const Offset(260, 0), 900);
+    await settle();
+    expect(fit.session!.currentIndex, 0);
+
+    await tester.fling(name(), const Offset(260, 0), 900);
+    await settle();
+    expect(fit.session!.currentIndex, 0, reason: 'there is nothing before the first exercise');
+
+    await tester.drag(name(), const Offset(-40, 0));
+    await settle();
+    expect(fit.session!.currentIndex, 0, reason: 'a short drag springs back');
+
+    fit.toggleSessionLock();
+    await tester.pump();
+    await tester.fling(name(), const Offset(-260, 0), 900);
+    await settle();
+    expect(fit.session!.currentIndex, 0, reason: 'a locked screen ignores swipes');
+    fit.discardSession();
     await tester.pump(const Duration(seconds: 2));
   });
 
