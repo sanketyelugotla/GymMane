@@ -95,11 +95,11 @@ class _PrPopupState extends State<PrPopup> with SingleTickerProviderStateMixin {
   }
 
   String get _title => switch (widget.pr.kind) {
-        PrKind.weight => t.prKindWeight,
-        PrKind.oneRm => t.prKindOneRm,
-        PrKind.reps => t.prKindReps,
-        PrKind.volume => t.prKindVolume,
-        PrKind.first => t.prKindFirst,
+        PrEventKind.weight => t.prKindWeight,
+        PrEventKind.oneRm => t.prKindOneRm,
+        PrEventKind.reps => t.prKindReps,
+        PrEventKind.volume => t.prKindVolume,
+        PrEventKind.first => t.prKindFirst,
       };
 
   String get _line {
@@ -107,9 +107,9 @@ class _PrPopupState extends State<PrPopup> with SingleTickerProviderStateMixin {
     final id = pr.exerciseId;
     final set = pr.weightKg > 0 ? '${fit.weightLabelFor(id, pr.weightKg)} × ${pr.reps}' : '× ${pr.reps}';
     return switch (pr.kind) {
-      PrKind.weight || PrKind.reps || PrKind.first => set,
-      PrKind.oneRm => '$set · ${t.oneRmEst(fit.weightLabelFor(id, pr.value))}',
-      PrKind.volume => fit.weightLabelFor(id, pr.value),
+      PrEventKind.weight || PrEventKind.reps || PrEventKind.first => set,
+      PrEventKind.oneRm => '$set · ${t.oneRmEst(fit.weightLabelFor(id, pr.value))}',
+      PrEventKind.volume => fit.weightLabelFor(id, pr.value),
     };
   }
 
@@ -118,19 +118,19 @@ class _PrPopupState extends State<PrPopup> with SingleTickerProviderStateMixin {
   String get _gain {
     final pr = widget.pr;
     return switch (pr.kind) {
-      PrKind.first => t.prBaseline,
-      PrKind.reps => t.prRepsDelta((pr.value - pr.previous).round()),
+      PrEventKind.first => t.prBaseline,
+      PrEventKind.reps => t.prRepsDelta((pr.value - pr.previous).round()),
       _ => t.prDelta(fit.weightLabelFor(pr.exerciseId, pr.value - pr.previous)),
     };
   }
 
   String get _cheer {
     final (a, b) = switch (widget.pr.kind) {
-      PrKind.weight => (t.prCheerWeight1, t.prCheerWeight2),
-      PrKind.oneRm => (t.prCheerOneRm1, t.prCheerOneRm2),
-      PrKind.reps => (t.prCheerReps1, t.prCheerReps2),
-      PrKind.volume => (t.prCheerVolume1, t.prCheerVolume2),
-      PrKind.first => (t.prCheerFirst1, t.prCheerFirst2),
+      PrEventKind.weight => (t.prCheerWeight1, t.prCheerWeight2),
+      PrEventKind.oneRm => (t.prCheerOneRm1, t.prCheerOneRm2),
+      PrEventKind.reps => (t.prCheerReps1, t.prCheerReps2),
+      PrEventKind.volume => (t.prCheerVolume1, t.prCheerVolume2),
+      PrEventKind.first => (t.prCheerFirst1, t.prCheerFirst2),
     };
     return fit.prTick.isEven ? a : b;
   }

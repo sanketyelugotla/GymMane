@@ -64,7 +64,7 @@ void main() {
       final tick = fit.prTick;
       doSet(0, 30, 10);
       expect(fit.prTick, tick + 1, reason: 'a heavier top weight is a record');
-      expect(fit.lastPr!.kind, PrKind.weight);
+      expect(fit.lastPr!.kind, PrEventKind.weight);
       expect(fit.lastPr!.exerciseId, bench);
       fit.finishSession();
       expect(fit.summaryPrs, 1);
@@ -78,7 +78,7 @@ void main() {
       logPast([LoggedSet(8, 60)]);
       startBench();
       doSet(0, 60, 12);
-      expect(fit.lastPr!.kind, PrKind.reps);
+      expect(fit.lastPr!.kind, PrEventKind.reps);
       expect(fit.lastPr!.value, 12);
       expect(fit.lastPr!.previous, 8);
       fit.saveAndExit();
@@ -89,7 +89,7 @@ void main() {
       final tick = fit.prTick;
       doSet(0, 60, 5);
       expect(fit.prTick, tick + 1);
-      expect(fit.lastPr!.kind, PrKind.first);
+      expect(fit.lastPr!.kind, PrEventKind.first);
       doSet(1, 80, 5);
       doSet(2, 100, 5);
       expect(fit.prTick, tick + 1, reason: 'ramping up in the first session is not a string of records');
@@ -115,7 +115,7 @@ void main() {
       expect(fit.prTick, tick);
       doSet(2, 95, 9); // 123.5 at a weight not lifted before
       expect(fit.prTick, tick + 1);
-      expect(fit.lastPr!.kind, PrKind.oneRm);
+      expect(fit.lastPr!.kind, PrEventKind.oneRm);
       fit.saveAndExit();
     });
 
@@ -123,10 +123,10 @@ void main() {
       logPast([LoggedSet(5, 60)]);
       startBench();
       doSet(0, 80, 5);
-      expect(fit.lastPr!.kind, PrKind.weight);
+      expect(fit.lastPr!.kind, PrEventKind.weight);
       final tick = fit.prTick;
       doSet(1, 80, 5);
-      expect(fit.lastPr!.kind, PrKind.volume, reason: 'set 2 only ties set 1, but the total is new');
+      expect(fit.lastPr!.kind, PrEventKind.volume, reason: 'set 2 only ties set 1, but the total is new');
       expect(fit.prTick, tick + 1);
       doSet(2, 80, 5);
       expect(fit.prTick, tick + 1, reason: 'nothing new in set 3');
@@ -143,7 +143,7 @@ void main() {
       final tick = fit.prTick;
       doSet(2, 40, 10); // 1200 kg total
       expect(fit.prTick, tick + 1);
-      expect(fit.lastPr!.kind, PrKind.volume);
+      expect(fit.lastPr!.kind, PrEventKind.volume);
       expect(fit.lastPr!.value, 1200);
       doSet(3, 40, 10);
       expect(fit.prTick, tick + 1, reason: 'volume is celebrated once per exercise per session');

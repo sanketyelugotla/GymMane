@@ -107,7 +107,7 @@ class RoutinesScreen extends StatelessWidget {
 
   void _shareMenu(BuildContext context) {
     final gc = context.gc;
-    final planned = fit.routines.where((r) => fit.weeklyPlan.containsValue(r.id)).toList();
+    final planned = fit.routines.where((r) => [for (var d = 1; d <= 7; d++) ...fit.planIdsOn(d)].contains(r.id)).toList();
     showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,

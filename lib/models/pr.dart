@@ -1,6 +1,6 @@
 /// [first] is the very first working set ever logged for an exercise — not
 /// a record to beat, but the baseline every later one is measured against.
-enum PrKind { weight, oneRm, reps, volume, first }
+enum PrEventKind { weight, oneRm, reps, volume, first }
 
 /// Everything the app remembers as a record for one exercise, derived from
 /// the logged sessions so it can never drift from the history.
@@ -44,7 +44,7 @@ class PrEvent {
 
   final String exerciseId;
   final String name;
-  final PrKind kind;
+  final PrEventKind kind;
 
   /// New record in the kind's own unit: kg for weight/1RM/volume, reps for reps.
   final double value;

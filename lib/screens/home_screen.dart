@@ -30,6 +30,7 @@ class HomeScreen extends StatelessWidget {
       child: SafeArea(
       bottom: false,
       child: SingleChildScrollView(
+        key: const PageStorageKey('home'),
         clipBehavior: Clip.none,
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 116),
         child: Column(
@@ -37,8 +38,10 @@ class HomeScreen extends StatelessWidget {
           children: riseAll([
             _topBar(gc),
             const SizedBox(height: 20),
-            _hero(context, gc),
-            const SizedBox(height: 14),
+            if (fit.showFocus || fit.todayRoutine?.exerciseIds.isNotEmpty == true) ...[
+              _hero(context, gc),
+              const SizedBox(height: 14),
+            ],
             _heading(gc, t.routines, onMore: fit.goRoutines),
             const SizedBox(height: 10),
             WeeklyPlanCard(),
@@ -63,7 +66,7 @@ class HomeScreen extends StatelessWidget {
                 onTapDay: (i) => showDaySheet(context, fit.heatmapDate(i)),
               ),
             ),
-            if (recommended.isNotEmpty) ...[
+            if (fit.showRecommended && recommended.isNotEmpty) ...[
               const SizedBox(height: 30),
               _heading(gc, t.recommended, onMore: fit.goExercises),
               const SizedBox(height: 14),
@@ -181,8 +184,12 @@ class HomeScreen extends StatelessWidget {
     String title;
     String subtitle;
     if (isRoutine) {
+      final today = fit.routinesOn(DateTime.now());
       title = fit.routineTitle(routine);
-      subtitle = t.exerciseCount(routine.exerciseIds.length);
+      subtitle = [
+        t.exerciseCount(routine.exerciseIds.length),
+        if (today.length > 1) t.routineOfDay(today.indexOf(routine) + 1, today.length),
+      ].join(' · ');
     } else if (isRestDay) {
       final copy = _restDayCopy();
       title = copy.$1;
@@ -319,7 +326,7 @@ class HomeScreen extends StatelessWidget {
         opacity: isFuture ? 0.5 : 1,
         child: Column(
           children: [
-            Text(t.weekdayInitial(i + 1),
+            Text(t.weekdayInitial(fit.weekdayAt(i)),
                 style: AppTheme.f(10,
                     weight: FontWeight.w700,
                     color: isToday ? gc.text : gc.textTertiary,
@@ -370,7 +377,7 @@ class HomeScreen extends StatelessWidget {
               children: [
                 GoalRing(pct: fit.goalPct.toDouble(), size: 44),
                 const SizedBox(height: 7),
-                Text('${fit.sessionsThisWeek}/${fit.weeklyTarget}',
+                Text('${fit.daysDoneThisWeek}/${fit.weeklyTarget}',
                     style: AppTheme.f(11, weight: FontWeight.w700, color: gc.textSecondary)),
               ],
             ),
@@ -381,12 +388,12 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _stat(GymColors gc, String label, String value, {String unit = ''}) {
-    return Column(
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        FitText(label.toUpperCase(),
             style: AppTheme.f(9.5,
                 weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 0.9)),
         const SizedBox(height: 6),
@@ -409,6 +416,7 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ],
+      ),
     );
   }
 

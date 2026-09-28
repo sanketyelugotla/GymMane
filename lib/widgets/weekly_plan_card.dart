@@ -29,13 +29,13 @@ class WeeklyPlanCard extends StatelessWidget {
   }
 
   Widget _dayRow(BuildContext context, GymColors gc, int i) {
-    final weekday = i + 1;
-    final r = fit.routines.where((x) => x.id == fit.weeklyPlan[weekday]);
-    final assigned = r.isNotEmpty ? r.first : null;
+    final weekday = fit.weekdayAt(i);
+    final assigned = fit.routinesOn(fit.dateForWeekday(i));
     final isToday = DateTime.now().weekday == weekday;
+    final only = assigned.length == 1 ? assigned.first : null;
     return GestureDetector(
-      onTap: () => assigned != null && assigned.exerciseIds.isNotEmpty
-          ? showDayPlanSheet(context, weekday, assigned)
+      onTap: () => only != null && only.exerciseIds.isNotEmpty
+          ? showDayPlanSheet(context, weekday, only)
           : pickRoutineForDay(context, weekday),
       behavior: HitTestBehavior.opaque,
       child: Container(
@@ -48,11 +48,11 @@ class WeeklyPlanCard extends StatelessWidget {
                 style: AppTheme.f(14, weight: FontWeight.w600, color: isToday ? gc.ember : gc.text)),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(assigned == null ? t.restDayShort : fit.routineTitle(assigned),
+              child: Text(assigned.isEmpty ? t.restDayShort : assigned.map(fit.routineTitle).join(' + '),
                   textAlign: TextAlign.right,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(14, weight: FontWeight.w500, color: assigned != null ? gc.text : gc.textTertiary)),
+                  style: AppTheme.f(14, weight: FontWeight.w500, color: assigned.isNotEmpty ? gc.text : gc.textTertiary)),
             ),
             const SizedBox(width: 8),
             SvgPathIcon(Ic.chevronRight, size: 14, color: gc.textTertiary),
@@ -75,58 +75,70 @@ void pickRoutineForDay(BuildContext context, int weekday) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheet) => Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.72),
-      padding: sheetPad(sheet),
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SheetHandle(),
-          const SizedBox(height: 16),
-          SheetTitle(titleCase(t.setDay(t.weekday(weekday).toUpperCase()))),
-          const SizedBox(height: 14),
-          Flexible(
-            child: OptionGroup(
-              scroll: true,
-              [
-                OptionItem(
-                  t.newRoutine,
-                  icon: PhosphorIconsRegular.plusCircle,
-                  onTap: () {
-                    final id = fit.createRoutine();
-                    fit.assignRoutineToDay(weekday, id);
-                    Navigator.pop(sheet);
-                    fit.openRoutine(id);
-                  },
-                ),
-                OptionItem(
-                  t.restDayShort,
-                  icon: PhosphorIconsRegular.moonStars,
-                  selected: fit.weeklyPlan[weekday] == null,
-                  onTap: () {
-                    fit.assignRoutineToDay(weekday, null);
-                    Navigator.pop(sheet);
-                  },
-                ),
-                for (final r in routines)
+    builder: (sheet) => AnimatedBuilder(
+      animation: fit,
+      builder: (sheet, _) => Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.72),
+        padding: sheetPad(sheet),
+        decoration: BoxDecoration(
+          color: gc.bgRaised,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            const SizedBox(height: 16),
+            SheetTitle(titleCase(t.setDay(t.weekday(weekday).toUpperCase()))),
+            if (fit.multiPlan) ...[
+              const SizedBox(height: 4),
+              Text(t.multiPlanHint, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
+            ],
+            const SizedBox(height: 14),
+            Flexible(
+              child: OptionGroup(
+                scroll: true,
+                [
                   OptionItem(
-                    fit.routineTitle(r),
-                    detail: r.group.isEmpty ? null : r.group,
-                    selected: fit.weeklyPlan[weekday] == r.id,
+                    t.newRoutine,
+                    icon: PhosphorIconsRegular.plusCircle,
                     onTap: () {
-                      fit.assignRoutineToDay(weekday, r.id);
+                      final id = fit.createRoutine();
+                      if (fit.multiPlan) {
+                        fit.togglePlanDay(weekday, id);
+                      } else {
+                        fit.assignRoutineToDay(weekday, id);
+                      }
+                      Navigator.pop(sheet);
+                      fit.openRoutine(id);
+                    },
+                  ),
+                  OptionItem(
+                    t.restDayShort,
+                    icon: PhosphorIconsRegular.moonStars,
+                    selected: fit.planIdsOn(weekday).isEmpty,
+                    onTap: () {
+                      fit.assignRoutineToDay(weekday, null);
                       Navigator.pop(sheet);
                     },
                   ),
-              ],
+                  for (final r in routines)
+                    OptionItem(
+                      fit.routineTitle(r),
+                      detail: r.group.isEmpty ? null : r.group,
+                      selected: fit.plannedOn(weekday, r.id),
+                      onTap: () {
+                        if (fit.multiPlan) return fit.togglePlanDay(weekday, r.id);
+                        fit.assignRoutineToDay(weekday, r.id);
+                        Navigator.pop(sheet);
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
