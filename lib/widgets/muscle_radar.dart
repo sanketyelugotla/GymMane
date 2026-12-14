@@ -2,13 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../catalog/body_svg.dart';
+import '../catalog/body_art.dart';
+import 'body_map.dart' show clipMuscles, currentBody, heatLevelColor, heatRamp, paintBodyBase;
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'svg_icon.dart';
 import 'ui_kit.dart';
+
+const _merged = {'abdomen': 'obliques', 'back': 'lowerback'};
 
 const _axes = [
   'chest',
@@ -39,9 +42,10 @@ class _MuscleRadarCardState extends State<MuscleRadarCard> {
 
   Map<String, double> _month() {
     final now = DateTime.now();
-    final raw = fit.muscleSetsBetween(DateTime(now.year, now.month), now.add(const Duration(minutes: 1)));
+    final raw = fit.muscleSetsBetween(shiftDays(todayDate(), -29), now.add(const Duration(minutes: 1)));
     return {
-      for (final id in _axes) id: (raw[id] ?? 0) + (id == 'abdomen' ? raw['obliques'] ?? 0 : 0),
+      for (final id in _axes)
+        id: (raw[id] ?? 0) + (raw[_merged[id]] ?? 0),
     };
   }
 
@@ -57,14 +61,15 @@ class _MuscleRadarCardState extends State<MuscleRadarCard> {
     ].take(3).toList();
 
     return SoftCard(
-      radius: 20,
+      radius: 22,
       borderColor: Colors.transparent,
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(t.radarTitle, style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text)),
-          const SizedBox(height: 4),
+          Text(t.radarTitle.toUpperCase(),
+              style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+          const SizedBox(height: 6),
           Text(t.radarHint, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
           const SizedBox(height: 10),
           AspectRatio(
@@ -86,11 +91,12 @@ class _MuscleRadarCardState extends State<MuscleRadarCard> {
                           values: [for (final id in _axes) top <= 0 ? 0 : sets[id]! / top * grow],
                           radius: radius,
                           picked: picked == null ? -1 : _axes.indexOf(picked),
+                          tone: heatRamp(gc, fit.heatTone)[2],
                         ),
                       ),
                     ),
                     for (var i = 0; i < _axes.length; i++)
-                      _figure(gc, i, side, radius, icon, sets),
+                      _figure(gc, i, side, radius, icon, sets, top),
                   ],
                 ),
               );
@@ -119,7 +125,7 @@ class _MuscleRadarCardState extends State<MuscleRadarCard> {
 
   static const _gap = 6.0;
 
-  Widget _figure(GymColors gc, int i, double side, double radius, double size, Map<String, double> sets) {
+  Widget _figure(GymColors gc, int i, double side, double radius, double size, Map<String, double> sets, double top) {
     final a = -math.pi / 2 + i * 2 * math.pi / _axes.length;
     final id = _axes[i];
     final on = _picked == id;
@@ -142,7 +148,11 @@ class _MuscleRadarCardState extends State<MuscleRadarCard> {
             scale: on ? 1.14 : 1,
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutBack,
-            child: CustomPaint(painter: MuscleFigurePainter(gc: gc, muscle: id)),
+            child: CustomPaint(
+                painter: MuscleFigurePainter(
+                    gc: gc,
+                    muscle: id,
+                    fill: heatLevelColor(gc, math.max(1, heatLevel(top <= 0 ? 0 : sets[id]! / top))))),
           ),
         ),
       ),
@@ -151,9 +161,11 @@ class _MuscleRadarCardState extends State<MuscleRadarCard> {
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter({required this.gc, required this.values, required this.radius, required this.picked});
+  _RadarPainter(
+      {required this.gc, required this.values, required this.radius, required this.picked, required this.tone});
 
   final GymColors gc;
+  final Color tone;
   final List<double> values;
   final double radius;
   final int picked;
@@ -181,23 +193,27 @@ class _RadarPainter extends CustomPainter {
 
     final pts = [for (var i = 0; i < n; i++) _at(c, i, radius * values[i].clamp(0.0, 1.0))];
     final shape = Path()..addPolygon(pts, true);
-    canvas.drawPath(shape, Paint()..color = gc.accent.withValues(alpha: 0.22));
+    canvas.drawPath(shape, Paint()..color = tone.withValues(alpha: 0.22));
     canvas.drawPath(
       shape,
       Paint()
-        ..color = gc.accent
+        ..color = tone
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round,
     );
     for (var i = 0; i < n; i++) {
-      canvas.drawCircle(pts[i], i == picked ? 5 : 3, Paint()..color = i == picked ? gc.text : gc.accent);
+      canvas.drawCircle(pts[i], i == picked ? 5 : 3, Paint()..color = i == picked ? gc.text : tone);
     }
   }
 
   @override
   bool shouldRepaint(_RadarPainter old) =>
-      old.gc != gc || old.radius != radius || old.picked != picked || !_same(old.values, values);
+      old.gc != gc ||
+      old.tone != tone ||
+      old.radius != radius ||
+      old.picked != picked ||
+      !_same(old.values, values);
 
   static bool _same(List<double> a, List<double> b) {
     for (var i = 0; i < a.length; i++) {
@@ -208,10 +224,12 @@ class _RadarPainter extends CustomPainter {
 }
 
 class MuscleFigurePainter extends CustomPainter {
-  MuscleFigurePainter({required this.gc, required this.muscle});
+  MuscleFigurePainter({required this.gc, required this.muscle, this.fill}) : art = currentBody;
 
   final GymColors gc;
+  final Color? fill;
   final String muscle;
+  final BodyArt art;
 
   static Rect _half(String id) =>
       _backView.contains(id) ? const Rect.fromLTRB(270, 0, 540, 462) : const Rect.fromLTRB(0, 0, 262, 462);
@@ -225,10 +243,10 @@ class MuscleFigurePainter extends CustomPainter {
 
   static final _content = <String, Rect>{};
 
-  static Rect content(String id) => _content.putIfAbsent(id, () {
+  static Rect content(String id) => _content.putIfAbsent('${currentBody.id}$id', () {
         final box = crop(id).intersect(_half(id));
         var l = double.infinity, t = double.infinity, r = -double.infinity, b = -double.infinity;
-        for (final d in [...bodyBaseMain, ...bodyBaseLite]) {
+        for (final d in [...currentBody.base, ...currentBody.lite, ...currentBody.head]) {
           for (final m in svgPath(d).computeMetrics()) {
             for (var at = 0.0; at < m.length; at += 2) {
               final p = m.getTangentForOffset(at)?.position;
@@ -249,7 +267,7 @@ class MuscleFigurePainter extends CustomPainter {
     final dark = gc.bg.computeLuminance() < 0.5;
     final skin = dark ? const Color(0xFFE4E1DC) : const Color(0xFFB9B1A8);
     final rest = Color.lerp(skin, gc.bgRaised, 0.22)!;
-    final lit = {muscle, if (muscle == 'abdomen') 'obliques'};
+    final lit = {muscle, ?_merged[muscle]};
 
     canvas.clipRect(Offset.zero & size);
     final k = size.width / crop.width;
@@ -257,11 +275,10 @@ class MuscleFigurePainter extends CustomPainter {
     canvas.translate(-crop.left, -crop.top);
     canvas.clipRect(_half(muscle));
     final paint = Paint()..isAntiAlias = true;
-    for (final d in [...bodyBaseMain, ...bodyBaseLite]) {
-      canvas.drawPath(svgPath(d), paint..color = skin);
-    }
-    for (final e in muscleFills.entries) {
-      paint.color = lit.contains(e.key) ? gc.accent : rest;
+    paintBodyBase(canvas, art, skin, skin);
+    clipMuscles(canvas, art);
+    for (final e in art.fills.entries) {
+      paint.color = lit.contains(e.key) ? fill ?? gc.accent : rest;
       for (final d in e.value) {
         canvas.drawPath(svgPath(d), paint);
       }
@@ -269,5 +286,6 @@ class MuscleFigurePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(MuscleFigurePainter old) => old.gc != gc || old.muscle != muscle;
+  bool shouldRepaint(MuscleFigurePainter old) =>
+      old.gc != gc || old.muscle != muscle || old.art != art || old.fill != fill;
 }

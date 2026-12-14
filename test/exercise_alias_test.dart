@@ -20,8 +20,8 @@ const _hevyNames = {
   'Romanian Deadlift (Barbell)': 'Barbell Romanian Deadlift',
   'Bulgarian Split Squat (Dumbbell)': 'Dumbbell Single Leg Split Squat',
   'Chest Fly (Machine)': 'Pec Deck',
-  'Chest Press (Machine)': 'Lever Standing Chest Press',
-  'T Bar Row': 'Lever T Bar Row',
+  'Chest Press (Machine)': 'Machine Chest Press',
+  'T Bar Row': 'T-Bar Row',
   'Hip Abduction (Machine)': 'Hip Abduction Machine',
   'Leg Curl (Machine)': 'Seated Leg Curl',
   'Farmers Walk': 'Kettlebell Farmer Carry',
@@ -59,6 +59,19 @@ void main() {
   test('importing a name from another app maps to the same exercise', () {
     for (final entry in _hevyNames.entries) {
       expect(matchExercise(entry.key, kExercises)?.name, entry.value);
+    }
+  });
+
+  test('a name copied with its translation in brackets maps to the same exercise', () {
+    const copied = {
+      'Dumbbell Fly (Aperturas con mancuernas)': 'Dumbbell Fly',
+      'Barbell Deadlift (Peso muerto con barra)': 'Barbell Deadlift',
+      'Cable Pulldown (Jalón al pecho en polea)': 'Cable Pulldown',
+      'Scapular Pull-up (Dominadas escapulares)': 'Scapular Pull-up',
+      'Cable Pull Through (With Rope) (Pull through en polea con cuerda)': 'Cable Pull Through (With Rope)',
+    };
+    for (final entry in copied.entries) {
+      expect(matchExercise(entry.key, kExercises)?.name, entry.value, reason: entry.key);
     }
   });
 

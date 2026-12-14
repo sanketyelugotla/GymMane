@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import '../widgets/race_sheet.dart';
+import '../widgets/body_map.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -10,27 +12,52 @@ import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/live_session.dart';
 import '../models/workout.dart';
+import '../services/librepods_hrm.dart';
+import '../services/heart_rate.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/celebration.dart';
+import '../widgets/check_in.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
+import '../widgets/exercise_history_sheet.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/set_kind.dart';
 import '../widgets/share_cards.dart';
+import '../widgets/stopwatch_card.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/svg_icon.dart';
 import '../widgets/timer_panel.dart';
 import '../widgets/ui_kit.dart';
+import '../widgets/workout_notes.dart';
 import 'exercises_screen.dart';
 import 'tool_detail_screen.dart';
+import 'session_photos.dart';
 import 'share_sheet.dart';
 import 'sticker_screen.dart';
+
+final _clocks = ValueNotifier<Set<String>>(const {});
+int? _clocksOf;
+
+Set<String> _openClocks() {
+  final id = identityHashCode(fit.session);
+  if (_clocksOf != id) {
+    _clocksOf = id;
+    _clocks.value = const {};
+  }
+  return _clocks.value;
+}
+
+void _toggleClock(String exId) {
+  final open = {..._openClocks()};
+  if (!open.remove(exId)) open.add(exId);
+  _clocks.value = open;
+}
 
 class SessionScreen extends StatelessWidget {
   const SessionScreen({super.key});
@@ -38,6 +65,7 @@ class SessionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
+    if (fit.listLayout && !fit.isSessionComplete && fit.session != null) return _listScreen(context, gc);
     return SafeArea(
       bottom: false,
       child: SingleChildScrollView(
@@ -48,6 +76,37 @@ class SessionScreen extends StatelessWidget {
     );
   }
 
+  Widget _deloadNote(GymColors gc) {
+    final auto = fit.session?.lightened ?? false;
+    return Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          Icon(PhosphorIconsRegular.feather, size: 17, color: gc.sage),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(auto ? t.deloadNow : t.lightSession,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(13.5, weight: FontWeight.w800, color: gc.text)),
+              const SizedBox(height: 2),
+              Text(auto ? t.deloadNowHint : t.lightSessionNote,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+            ]),
+          ),
+          if (fit.canSkipDeload || !auto)
+            TextButton(
+              onPressed: fit.toggleLightSession,
+              child: Text(auto ? t.deloadSkip : t.lightSessionOff,
+                  style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.accent)),
+            ),
+        ]),
+      );
+  }
+
   Widget _active(BuildContext context, GymColors gc) {
     final s = fit.session!;
     final ex = fit.currentExercise;
@@ -56,6 +115,7 @@ class SessionScreen extends StatelessWidget {
     final repsOnly = ex != null && fit.isRepsOnly(ex.id);
     final locked = fit.sessionLocked && !s.manual;
     final demo = ex == null ? 'off' : fit.demoSize;
+    final loops = fit.demoLoop == 'short' ? 6 : null;
     final mode = ex == null ? '' : fit.modeOf(ex.id);
     final second = _secondAction(gc, ex, exIdx, mode, repsOnly);
     return _ExerciseSwipe(
@@ -63,10 +123,14 @@ class SessionScreen extends StatelessWidget {
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        s.manual ? _manualBar(gc, s) : _liveBar(gc, locked),
+        s.manual ? _manualBar(context, gc, s) : _liveBar(gc, locked),
         const SizedBox(height: 14),
         _progressStrip(context, gc, s, locked),
         const SizedBox(height: 16),
+        if (s.deload) ...[
+          _deloadNote(gc),
+          const SizedBox(height: 14),
+        ],
         _ExerciseStage(
           index: exIdx,
           haptic: true,
@@ -85,8 +149,9 @@ class SessionScreen extends StatelessWidget {
                       child: _guard(
                         locked,
                         GestureDetector(
-                          onTap: () => showExercisePreview(context, def),
-                          child: ExerciseMedia(ex: def, height: 104, radius: 18, live: true),
+                          onTap: () => showExercisePreview(context, def, details: true),
+                          child: ExerciseMedia(
+                              ex: def, height: 104, radius: 18, live: true, loops: loops),
                         ),
                       ),
                     ),
@@ -99,8 +164,8 @@ class SessionScreen extends StatelessWidget {
                 _guard(
                   locked,
                   GestureDetector(
-                    onTap: () => showExercisePreview(context, def),
-                    child: ExerciseMedia(ex: def, height: 170, live: true),
+                    onTap: () => showExercisePreview(context, def, details: true),
+                    child: ExerciseMedia(ex: def, height: 170, live: true, loops: loops),
                   ),
                 ),
               ],
@@ -115,7 +180,7 @@ class SessionScreen extends StatelessWidget {
           child: fit.holding && fit.holdEx == exIdx
               ? Padding(padding: const EdgeInsets.only(bottom: 16), child: _holdCard(gc))
               : s.restRemaining != null
-                  ? Padding(padding: const EdgeInsets.only(bottom: 16), child: _restCard(gc, s))
+                  ? Padding(padding: const EdgeInsets.only(bottom: 16), child: _restCard(context, gc, s))
                   : const SizedBox(width: double.infinity),
         ),
         _ExerciseStage(
@@ -130,10 +195,10 @@ class SessionScreen extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(_rowPad, 0, _rowPad, 10),
-                  child: _setsHeader(gc, mode, repsOnly, ex?.id ?? '', locked),
+                  child: _setsHeader(gc, mode, repsOnly, ex != null && (fit.isEachSide(ex.id) || fit.isSidedReps(ex.id)), exId: ex?.id, locked: locked),
                 ),
                 for (int j = 0; j < (ex?.sets.length ?? 0); j++) ...[
-                  _swipeToDelete(context, gc, exIdx, j, ex!.sets[j], locked,
+                  _swipeSet(context, gc, exIdx, j, ex!.sets[j], locked,
                       _setRow(gc, exIdx, j, ex.sets[j], repsOnly, locked)),
                 ],
                 if (!repsOnly && mode.isEmpty && ex != null) _guard(locked, _plateRow(context, gc, ex)),
@@ -175,7 +240,7 @@ class SessionScreen extends StatelessWidget {
               label: t.addNote,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => fit.openNoteEditor(exerciseId: ex?.id ?? ''),
+                onTap: () => ex == null ? fit.openNoteEditor() : showWorkoutNoteEditor(context, ex.id),
                 child: Container(
                   width: 46,
                   height: 46,
@@ -204,14 +269,631 @@ class SessionScreen extends StatelessWidget {
           locked,
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (ex != null && s.exercises.length > 1) ...[
-              _textAction(gc, t.dropExerciseAction,
-                  () => _confirmDrop(context, exIdx, t.catalogName(ex.id, ex.name))),
+              Flexible(
+                child: _textAction(gc, t.dropExerciseAction,
+                    () => _confirmDrop(context, exIdx, t.catalogName(ex.id, ex.name))),
+              ),
               Container(width: 1, height: 12, color: gc.border),
             ],
-            _textAction(gc, t.finishSession, fit.finishSession),
+            Flexible(child: _textAction(gc, titleCase(t.finishSession), fit.finishSession)),
           ]),
         ),
       ],
+      ),
+    );
+  }
+
+  Widget _listScreen(BuildContext context, GymColors gc) {
+    final s = fit.session!;
+    final docked = (fit.holding && fit.holdEx >= 0) || s.restRemaining != null;
+    final bottom = MediaQuery.viewPaddingOf(context).bottom;
+    final locked = fit.sessionLocked && !s.manual;
+    return SafeArea(
+      bottom: false,
+      child: Stack(children: [
+        Positioned.fill(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+              child: s.manual ? _manualBar(context, gc, s) : _liveBar(gc, locked),
+            ),
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (_) => true,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, 32 + bottom + (docked ? 84 : 0)),
+                  child: _listActive(context, gc, s),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 12 + bottom,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, a) => SlideTransition(
+              position: Tween(begin: const Offset(0, 1.4), end: Offset.zero).animate(a),
+              child: FadeTransition(opacity: a, child: child),
+            ),
+            child: fit.holding && fit.holdEx >= 0
+                ? KeyedSubtree(key: const ValueKey('hold'), child: _ticking(() => _holdDock(gc)))
+                : s.restRemaining != null
+                    ? KeyedSubtree(key: const ValueKey('rest'), child: _restDock(context, gc, s))
+                    : const SizedBox(key: ValueKey('none'), width: double.infinity),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _listActive(BuildContext context, GymColors gc, WorkoutSession s) {
+    final locked = fit.sessionLocked && !s.manual;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _listStats(gc, s),
+        const SizedBox(height: 16),
+        if (s.deload) ...[
+          _deloadNote(gc),
+          const SizedBox(height: 12),
+        ],
+        for (var i = 0; i < s.exercises.length; i++) ...[
+          _listExercise(context, gc, s, i, locked),
+          SizedBox(height: s.exercises[i].linkedNext && i < s.exercises.length - 1 ? 4 : 12),
+        ],
+        const SizedBox(height: 6),
+        _guard(
+          locked,
+          GhostButton(
+            label: t.addExercise,
+            icon: PhosphorIconsRegular.plus,
+            onTap: () => showAddToSessionSheet(context),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _guard(locked, PrimaryButton(label: t.finishSession, onTap: fit.finishSession, height: 52)),
+      ],
+    );
+  }
+
+  Widget _listStats(GymColors gc, WorkoutSession s) {
+    final count = fit.sessionSetCount;
+    Widget stat(String label, Widget value) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FitText(label, style: AppTheme.f(10, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1)),
+            const SizedBox(height: 3),
+            value,
+          ]),
+        );
+    final style = AppTheme.f(17, weight: FontWeight.w800, color: gc.text);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        stat(t.duration, _ticking(() => RollingText(fit.elapsedLabel, style: style))),
+        stat(t.volume, FitText('${fit.weightValue(fit.sessionVolumeKg)} ${fit.units}', style: style)),
+        stat(t.setsCaps, RollingText('${count.done}/${count.total}', style: style)),
+      ]),
+    );
+  }
+
+  Widget _listExercise(BuildContext context, GymColors gc, WorkoutSession s, int i, bool locked) {
+    final ex = s.exercises[i];
+    final def = fit.exerciseById(ex.id);
+    final mode = fit.modeOf(ex.id);
+    final repsOnly = fit.isRepsOnly(ex.id);
+    final nth = fit.nthInSession(ex);
+    final prev = fit.lastSetsFor(ex.id, nth);
+    final linkedIn = i > 0 && s.exercises[i - 1].linkedNext;
+    final linked = linkedIn || (ex.linkedNext && i < s.exercises.length - 1);
+    final done = ex.sets.isNotEmpty && ex.sets.every((st) => st.done);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
+      decoration: BoxDecoration(
+        color: gc.bgRaised,
+        borderRadius: BorderRadius.circular(20),
+        border: linked ? Border(left: BorderSide(color: gc.brass, width: 3)) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(children: [
+              _guard(
+                locked,
+                GestureDetector(
+                  onTap: def == null ? null : () => showExercisePreview(context, def, details: true),
+                  child: SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: def == null
+                        ? const SizedBox.shrink()
+                        : ExerciseMedia(ex: def, height: 46, radius: 12, live: false),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.catalogName(ex.id, ex.name),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(16, weight: FontWeight.w800, color: done ? gc.sage : gc.text, height: 1.15)),
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    if (linked) ...[
+                      Icon(PhosphorIconsRegular.link, size: 11, color: gc.brass),
+                      const SizedBox(width: 4),
+                      Text(t.superset,
+                          style: AppTheme.f(11, weight: FontWeight.w700, color: gc.brass, letterSpacing: 0.3)),
+                      Text('  ·  ', style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
+                    ],
+                    Flexible(
+                      child: Text(
+                          [
+                            muscleLabel(ex.primary),
+                            if (fit.blockOf(ex) case (n: final n, of: final of) when of > 1) t.routineRepeatTag(n, of),
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
+                    ),
+                  ]),
+                ]),
+              ),
+              _guard(
+                locked,
+                Semantics(
+                  button: true,
+                  label: t.moreOptions,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _listExerciseMenu(context, i),
+                    child: SizedBox(
+                      width: 40,
+                      height: 44,
+                      child: Icon(PhosphorIconsBold.dotsThree, size: 20, color: gc.textSecondary),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+          if (WorkoutNoteStrip.offers(ex.id, slot: ex.routineSlot))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+              child: _guard(locked, WorkoutNoteStrip(exerciseId: ex.id, slot: ex.routineSlot, onDark: true)),
+            ),
+          if (!locked && fit.lastSetNotes(ex.id, nth).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: LastSetNotes(exerciseId: ex.id, nth: nth),
+            ),
+          ValueListenableBuilder<Set<String>>(
+            valueListenable: _clocks,
+            builder: (_, open, _) =>
+                !locked && mode.isEmpty && _clocksOf == identityHashCode(fit.session) && open.contains(ex.id)
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+                    child: StopwatchCard(key: ValueKey('clock-${ex.id}'), compact: true),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+            child: _setsHeader(gc, mode, repsOnly, fit.isEachSide(ex.id) || fit.isSidedReps(ex.id), list: true, exId: ex.id),
+          ),
+          for (var j = 0; j < ex.sets.length; j++)
+            _swipeSet(context, gc, i, j, ex.sets[j], locked,
+                _setRow(gc, i, j, ex.sets[j], repsOnly, locked, list: true, prev: j < prev.length ? prev[j] : null)),
+          const SizedBox(height: 6),
+          _guard(
+            locked,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Pressable(
+                scale: 0.98,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  fit.addSet(i);
+                },
+                child: Container(
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(12)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(t.addSet,
+                        maxLines: 1,
+                        style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary, letterSpacing: 0.4)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _listExerciseMenu(BuildContext context, int i) {
+    final gc = context.gc;
+    final s = fit.session;
+    if (s == null || i >= s.exercises.length) return;
+    final ex = s.exercises[i];
+    final mode = fit.modeOf(ex.id);
+    final repsOnly = fit.isRepsOnly(ex.id);
+    final name = t.catalogName(ex.id, ex.name);
+    showAppSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheet) => Container(
+        padding: sheetPad(sheet),
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
+        decoration: sheetDecoration(gc),
+        child: SheetScroll(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 16),
+              SheetTitle(name, subtitle: muscleLabel(ex.primary)),
+              const SizedBox(height: 14),
+              OptionGroup([
+                if (!fit.sessionPaused && !s.manual)
+                  OptionItem(t.swapExercise, icon: PhosphorIconsRegular.arrowsLeftRight, onTap: () {
+                    Navigator.pop(sheet);
+                    showSwapExerciseSheet(context, i);
+                  }),
+                if (fit.lastSummaryFor(ex.id) != null)
+                  OptionItem(sentenceCase(t.history), icon: PhosphorIconsRegular.clockCounterClockwise, onTap: () {
+                    Navigator.pop(sheet);
+                    showExerciseHistorySheet(context, ex.id);
+                  }),
+                OptionItem(t.newNote, icon: PhosphorIconsRegular.pushPin, onTap: () {
+                  Navigator.pop(sheet);
+                  showWorkoutNoteEditor(context, ex.id);
+                }),
+                if (mode != 'cardio' && repsOnly)
+                  OptionItem(sentenceCase(t.addWeightAction), icon: PhosphorIconsRegular.barbell, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.toggleRepsOnly(ex.id);
+                  })
+                else if (mode.isEmpty && fit.hasWarmup(i))
+                  OptionItem(t.removeWarmup, icon: PhosphorIconsRegular.fire, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.removeWarmupSets(i);
+                  })
+                else if (mode.isEmpty)
+                  OptionItem(sentenceCase(t.addWarmup), icon: PhosphorIconsRegular.fire, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.addWarmupSets(i);
+                  }),
+                if (mode != 'cardio' && !repsOnly)
+                  OptionItem(t.exerciseUnitSwitch(fit.isLbFor(ex.id) ? 'kg' : 'lb'),
+                      icon: PhosphorIconsRegular.scales, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.setExerciseUnits(ex.id, fit.isLbFor(ex.id) ? 'kg' : 'lb');
+                  }),
+                if (mode == 'cardio')
+                  OptionItem(t.exerciseUnitSwitch(fit.isMiFor(ex.id) ? 'km' : 'mi'),
+                      icon: PhosphorIconsRegular.ruler, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.setExerciseDistance(ex.id, fit.isMiFor(ex.id) ? 'km' : 'mi');
+                  }),
+                if (mode.isEmpty)
+                  OptionItem(t.stopwatch,
+                      icon: PhosphorIconsRegular.timer, selected: _clocksOf == identityHashCode(s) && _clocks.value.contains(ex.id), onTap: () {
+                    Navigator.pop(sheet);
+                    _toggleClock(ex.id);
+                  }),
+                OptionItem(t.addNote, icon: PhosphorIconsRegular.notePencil, onTap: () {
+                  Navigator.pop(sheet);
+                  showWorkoutNoteEditor(context, ex.id);
+                }),
+                if (i > 0)
+                  OptionItem(t.moveUp, icon: PhosphorIconsRegular.arrowUp, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.moveSessionExercise(i, -1);
+                  }),
+                if (i < s.exercises.length - 1)
+                  OptionItem(t.moveDown, icon: PhosphorIconsRegular.arrowDown, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.moveSessionExercise(i, 1);
+                  }),
+                if (i < s.exercises.length - 1)
+                  OptionItem(ex.linkedNext ? t.supersetUnlink : t.supersetLink,
+                      icon: ex.linkedNext ? PhosphorIconsRegular.linkBreak : PhosphorIconsRegular.link, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.toggleSessionLink(i);
+                    if (!s.exercises[i].linkedNext) return;
+                    HapticFeedback.selectionClick();
+                    showNotchToast(context, t.superset,
+                        subtitle: t.supersetHint, icon: PhosphorIconsFill.link, accent: gc.brass);
+                  }),
+                if (i < s.exercises.length - 1 && ex.linkedNext)
+                  OptionItem(t.jumpSet, icon: PhosphorIconsRegular.arrowsClockwise, selected: ex.jumpNext, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.toggleSessionJump(i);
+                    if (!s.exercises[i].jumpNext) return;
+                    HapticFeedback.selectionClick();
+                    showNotchToast(context, t.jumpSet,
+                        subtitle: t.jumpSetHint, icon: PhosphorIconsFill.arrowsLeftRight, accent: gc.brass);
+                  }),
+                OptionItem(t.lightSession,
+                    icon: PhosphorIconsRegular.feather,
+                    selected: s.deload,
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      fit.toggleLightSession();
+                    }),
+                if (s.exercises.length > 1)
+                  OptionItem(t.dropExerciseAction, icon: PhosphorIconsRegular.trash, danger: true, onTap: () {
+                    Navigator.pop(sheet);
+                    _confirmDrop(context, i, name);
+                  }),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pillCell(
+    GymColors gc,
+    String value,
+    VoidCallback dec,
+    VoidCallback inc,
+    double minW, {
+    required void Function(BuildContext) onEdit,
+  }) =>
+      Builder(
+        builder: (context) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onEdit(context),
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Container(
+                height: 34,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(10)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RollingText(value, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  String _prevLabel(LoggedSet p, int exIdx) {
+    final id = fit.session?.exercises[exIdx].id;
+    if ((p.km ?? 0) > 0) return fit.loggedSetLabel(p, id: id);
+    final timed = p.sec != null && p.reps <= 0;
+    final first = timed ? durationLabel(p.sec!) : (p.sided ? t.sidesReps(p.left!, p.right!) : '${p.reps}');
+    if (p.weight <= 0) return timed ? first : '×$first';
+    final w = id == null ? fit.weightValue(p.weight) : fit.weightValueFor(id, p.weight);
+    return timed ? '$first × $w' : '$first×$w';
+  }
+
+  Widget _prevCell(GymColors gc, int exIdx, int j, LoggedSet? prev, bool locked) {
+    final text = Text(
+      prev == null ? '—' : _prevLabel(prev, exIdx),
+      maxLines: 1,
+      textAlign: TextAlign.center,
+      style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textTertiary),
+    );
+    if (prev == null || locked) return Center(child: FittedBox(fit: BoxFit.scaleDown, child: text));
+    return Semantics(
+      button: true,
+      label: t.usePrevious,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          fit.copyPreviousSet(exIdx, j);
+        },
+        child: SizedBox(
+          height: 44,
+          child: Center(
+            child: Container(
+              height: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: gc.border),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(PhosphorIconsBold.arrowBendDownRight, size: 10, color: gc.textSecondary),
+                  const SizedBox(width: 3),
+                  Text(_prevLabel(prev, exIdx),
+                      maxLines: 1, style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _holdable(int exIdx, SessionSet st) {
+    final ex = fit.session?.exercises[exIdx];
+    return ex != null && fit.runsClock(ex.id) && (st.sec ?? 30) > 0;
+  }
+
+  Widget _holdCell(GymColors gc, int exIdx, int j) {
+    final live = fit.holding && fit.holdEx == exIdx && fit.holdSet == j;
+    return Semantics(
+      button: true,
+      label: live ? t.stopLabel : t.holdLabel,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: live ? fit.stopHold : () => fit.startHoldAt(exIdx, j),
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(color: live ? gc.bgRaised2 : gc.ember, shape: BoxShape.circle),
+              child: Icon(live ? PhosphorIconsFill.stop : PhosphorIconsFill.play,
+                  size: 13, color: live ? gc.text : gc.onEmber),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dockFrame(GymColors gc, {required double progress, required Color tint, required Widget child}) => Container(
+        height: 72,
+        decoration: BoxDecoration(
+          color: gc.bgRaised2,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: gc.border),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(21),
+          child: Stack(children: [
+            Positioned.fill(
+              child: AnimatedFractionallySizedBox(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: progress.clamp(0.0, 1.0),
+                child: ColoredBox(color: tint.withValues(alpha: 0.16)),
+              ),
+            ),
+            Positioned.fill(child: child),
+          ]),
+        ),
+      );
+
+  Widget _dockButton(GymColors gc, String label, VoidCallback onTap,
+          {bool strong = false, String? semantic, IconData? icon}) =>
+      Semantics(
+        button: true,
+        label: semantic ?? label,
+        child: Pressable(
+          scale: 0.94,
+          onTap: onTap,
+          child: Container(
+            height: 44,
+            constraints: const BoxConstraints(minWidth: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: strong ? gc.ember : gc.bgRaised,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: icon != null
+                ? Icon(icon, size: 16, color: strong ? gc.onEmber : gc.text)
+                : Text(label,
+                    maxLines: 1,
+                    style: AppTheme.f(13, weight: FontWeight.w800, color: strong ? gc.onEmber : gc.text)),
+          ),
+        ),
+      );
+
+  Widget _restDock(BuildContext context, GymColors gc, WorkoutSession s) => Dismissible(
+        key: const ValueKey('rest-dock'),
+        resizeDuration: null,
+        onDismissed: (_) {
+          HapticFeedback.lightImpact();
+          fit.skipRest();
+        },
+        child: _ticking(() {
+          final left = s.restRemaining ?? 0;
+          final total = fit.restTotal <= 0 ? 1 : fit.restTotal;
+          return _dockFrame(
+            gc,
+            progress: left / total,
+            tint: gc.accent,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(children: [
+                _dockButton(gc, '−15', () => fit.nudgeRest(-15), semantic: t.decrease),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: t.restTimer,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _editRest(context, s),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        FitText((s.restSwitch ? t.switchSides : t.liveResting).toUpperCase(),
+                            style: AppTheme.f(9.5, weight: FontWeight.w800, color: gc.accent, letterSpacing: 1.2)),
+                        RollingText(clockLabel(left),
+                            style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.1)),
+                      ]),
+                    ),
+                  ),
+                ),
+                _dockButton(gc, '+15', () => fit.nudgeRest(15), semantic: t.increase),
+                const SizedBox(width: 8),
+                _dockButton(gc, t.skipShort, fit.skipRest, strong: true),
+              ]),
+            ),
+          );
+        }),
+      );
+
+  Widget _holdDock(GymColors gc) {
+    final lead = fit.holdLead;
+    final over = fit.holdOvertime;
+    final left = over ? 0 : (lead > 0 ? lead : fit.holdRemaining ?? 0);
+    final total = lead > 0 ? WorkoutState.holdLeadIn : (fit.holdTotal <= 0 ? 1 : fit.holdTotal);
+    final ex = fit.session?.exercises[fit.holdEx];
+    final label = over
+        ? t.holdOvertime
+        : lead > 0
+        ? (fit.switchingSides ? t.switchSides : t.getReady)
+        : fit.holdSides > 1
+            ? t.sideOfTwo('${fit.holdSide + 1}')
+            : t.holdLabel;
+    return _dockFrame(
+      gc,
+      progress: 1 - left / total,
+      tint: gc.ember,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(children: [
+          _dockButton(gc, '', fit.toggleHoldPause,
+              semantic: fit.holdPaused ? t.resumeWorkout : t.pauseWorkout,
+              icon: fit.holdPaused ? PhosphorIconsFill.play : PhosphorIconsFill.pause),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+              FitText(
+                  [label.toUpperCase(), if (ex != null) t.catalogName(ex.id, ex.name)].join(' · '),
+                  style: AppTheme.f(9.5, weight: FontWeight.w800, color: gc.ember, letterSpacing: 1)),
+              RollingText(over ? '+${clockLabel(fit.holdExtra)}' : clockLabel(left),
+                  style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.1)),
+            ]),
+          ),
+          _dockButton(gc, fit.holdPaused ? t.finishHoldNow : t.stopLabel,
+              fit.holdPaused ? fit.completeHold : fit.stopHold,
+              strong: true),
+        ]),
       ),
     );
   }
@@ -238,29 +920,114 @@ class SessionScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(PhosphorIconsRegular.link, size: 11, color: gc.brass),
+              Icon(fit.inJumpSet ? PhosphorIconsRegular.arrowsLeftRight : PhosphorIconsRegular.link,
+                  size: 11, color: gc.brass),
               const SizedBox(width: 5),
-              Text(t.superset,
+              Text(fit.inJumpSet ? t.jumpSet : t.superset,
                   style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.brass, letterSpacing: 0.5)),
             ]),
           ),
           const SizedBox(height: 8),
         ],
+        if (ex != null)
+          if (fit.blockOf(ex) case (n: final n, of: final of) when of > 1) ...[
+          Text(t.routineRepeatTag(n, of).toUpperCase(),
+              style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.accent, letterSpacing: 1)),
+          const SizedBox(height: 4),
+        ],
         Text(ex == null ? '' : t.catalogName(ex.id, ex.name),
             style: AppTheme.f(26, weight: FontWeight.w700, color: gc.text)),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(100)),
-          child: Text(muscleLabel(ex?.primary ?? ''),
-              style: AppTheme.f(12, weight: FontWeight.w600, color: gc.ember)),
-        ),
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(100)),
+            child: Text(muscleLabel(ex?.primary ?? ''),
+                style: AppTheme.f(12, weight: FontWeight.w600, color: gc.ember)),
+          ),
+          if (ex != null && !fit.sessionPaused && fit.session?.manual != true) ...[
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label: t.swapExercise,
+              child: Pressable(
+                scale: 0.94,
+                onTap: () => showSwapExerciseSheet(context, fit.session!.currentIndex),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(100),
+                    border: Border.all(color: gc.border),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(PhosphorIconsRegular.arrowsLeftRight, size: 12, color: gc.textSecondary),
+                    const SizedBox(width: 5),
+                    Text(t.swapShort, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+          if (ex != null && fit.modeOf(ex.id).isEmpty) ...[
+            const SizedBox(width: 8),
+            ValueListenableBuilder<Set<String>>(
+              valueListenable: _clocks,
+              builder: (_, open, _) {
+                final on = _clocksOf == identityHashCode(fit.session) && open.contains(ex.id);
+                return Semantics(
+                  button: true,
+                  selected: on,
+                  label: t.stopwatch,
+                  child: Pressable(
+                    scale: 0.94,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      _toggleClock(ex.id);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: on ? gc.bgRaised2 : null,
+                        borderRadius: BorderRadius.circular(100),
+                        border: Border.all(color: on ? gc.bgRaised2 : gc.border),
+                      ),
+                      child: Icon(on ? PhosphorIconsFill.timer : PhosphorIconsRegular.timer,
+                          size: 13, color: on ? gc.text : gc.textSecondary),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+          if (ex != null && !WorkoutNoteStrip.offers(ex.id, slot: ex.routineSlot)) ...[
+            const SizedBox(width: 8),
+            WorkoutNoteChip(exerciseId: ex.id),
+          ],
+        ]),
         if (ex != null && oneRm != null && oneRm > 0) ...[
           const SizedBox(height: 8),
           Text(t.oneRmEst(fit.weightLabelFor(ex.id, oneRm)),
               style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
         ],
-        if (ex != null && fit.lastSummaryFor(ex.id) != null) ...[
+        if (ex != null && fit.modeOf(ex.id).isEmpty)
+          ValueListenableBuilder<Set<String>>(
+            valueListenable: _clocks,
+            builder: (_, open, _) => _clocksOf == identityHashCode(fit.session) && open.contains(ex.id)
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: StopwatchCard(key: ValueKey('clock-${ex.id}'), compact: true),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        if (ex != null && WorkoutNoteStrip.offers(ex.id, slot: ex.routineSlot)) ...[
+          const SizedBox(height: 12),
+          WorkoutNoteStrip(exerciseId: ex.id, slot: ex.routineSlot, onDark: true),
+        ],
+        if (ex != null && fit.lastSetNotes(ex.id, fit.nthInSession(ex)).isNotEmpty) ...[
+          const SizedBox(height: 8),
+          LastSetNotes(exerciseId: ex.id, nth: fit.nthInSession(ex)),
+        ],
+        if (ex != null && fit.lastSummaryFor(ex.id, fit.nthInSession(ex)) != null) ...[
           const SizedBox(height: 10),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -270,7 +1037,7 @@ class SessionScreen extends StatelessWidget {
                   style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 0.4)),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(fit.lastSummaryFor(ex.id)!,
+                child: Text(fit.lastSummaryFor(ex.id, fit.nthInSession(ex))!,
                     style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
               ),
               const SizedBox(width: 4),
@@ -296,9 +1063,41 @@ class SessionScreen extends StatelessWidget {
           children: [
             Row(children: [
               Expanded(
-                child: Text(fit.sessionProgressLabel,
-                    style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
+                child: Row(children: [
+                  Flexible(
+                    child: Text(fit.sessionProgressLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
+                  ),
+                  if (fit.sessionVolumeKg > 0) ...[
+                    Text('  ·  ', style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
+                    RollingText('${fit.weightValue(fit.sessionVolumeKg)} ${fit.units}',
+                        style: AppTheme.f(12, weight: FontWeight.w700, color: gc.text, letterSpacing: 0.2)),
+                  ],
+                  if (fit.raceDelta case final delta?) ...[
+                    const SizedBox(width: 8),
+                    RaceChip(delta: delta, onTap: locked ? null : () => showRaceSheet(context)),
+                  ],
+                ]),
               ),
+              if (!locked && fit.showMiniBody)
+                Semantics(
+                  button: true,
+                  label: t.sessionMuscles,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => showSessionMusclesSheet(context),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8, right: 10),
+                      child: MiniBody(
+                        sets: fit.sessionMuscleSets.planned,
+                        done: fit.sessionMuscleSets.done,
+                        height: 28,
+                      ),
+                    ),
+                  ),
+                ),
               if (!locked)
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(PhosphorIconsRegular.listBullets, size: 14, color: gc.textSecondary),
@@ -311,17 +1110,7 @@ class SessionScreen extends StatelessWidget {
             Row(children: [
               for (var i = 0; i < n; i++) ...[
                 if (i > 0) SizedBox(width: n > 12 ? 2 : 4),
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 320),
-                    curve: Curves.easeOutCubic,
-                    height: i == s.currentIndex ? 6 : 4,
-                    decoration: BoxDecoration(
-                      color: _stripColor(gc, s, i),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
+                Expanded(child: _stripSegment(gc, s, i)),
               ],
             ]),
           ],
@@ -330,22 +1119,50 @@ class SessionScreen extends StatelessWidget {
     );
   }
 
-  Color _stripColor(GymColors gc, WorkoutSession s, int i) {
+  Widget _stripSegment(GymColors gc, WorkoutSession s, int i) {
     final sets = s.exercises[i].sets;
-    final done = sets.isNotEmpty && sets.every((st) => st.done);
-    if (i == s.currentIndex) return done ? gc.sage : gc.ember;
-    if (done) return gc.sage;
-    if (sets.any((st) => st.done)) return Color.lerp(gc.bgRaised2, gc.sage, 0.45)!;
-    return gc.bgRaised2;
+    final count = sets.where((st) => st.done).length;
+    final part = sets.isEmpty ? 0.0 : count / sets.length;
+    final current = i == s.currentIndex;
+    final fill = gc.sage;
+    final track = current || count > 0 ? Color.lerp(gc.bgRaised2, gc.sage, 0.3)! : gc.bgRaised2;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      height: current ? 6 : 4,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: track, borderRadius: BorderRadius.circular(3)),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: part),
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, _) => FractionallySizedBox(
+          alignment: AlignmentDirectional.centerStart,
+          widthFactor: v.clamp(0.0, 1.0),
+          heightFactor: 1,
+          child: ColoredBox(color: fill),
+        ),
+      ),
+    );
   }
 
-  Widget _swipeToDelete(BuildContext context, GymColors gc, int exIdx, int j, SessionSet st,
+  Widget _swipeSet(BuildContext context, GymColors gc, int exIdx, int j, SessionSet st,
       bool locked, Widget child) {
     if (locked) return child;
     return Dismissible(
       key: ObjectKey(st),
-      direction: DismissDirection.endToStart,
+      dismissThresholds: const {DismissDirection.startToEnd: 0.5},
       background: Container(
+        margin: const EdgeInsets.only(bottom: 2),
+        padding: const EdgeInsets.only(left: 18),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          color: gc.sage.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Icon(PhosphorIconsRegular.copy, size: 18, color: gc.sage),
+      ),
+      secondaryBackground: Container(
         margin: const EdgeInsets.only(bottom: 2),
         padding: const EdgeInsets.only(right: 18),
         alignment: Alignment.centerRight,
@@ -355,8 +1172,28 @@ class SessionScreen extends StatelessWidget {
         ),
         child: Icon(PhosphorIconsRegular.trash, size: 18, color: gc.danger),
       ),
+      confirmDismiss: (dir) async {
+        if (dir != DismissDirection.startToEnd) return true;
+        _duplicateSet(context, exIdx, j);
+        return false;
+      },
       onDismissed: (_) => _deleteSet(context, exIdx, j),
       child: child,
+    );
+  }
+
+  void _duplicateSet(BuildContext context, int exIdx, int j) {
+    final copy = fit.duplicateSet(exIdx, j);
+    if (copy == null) return;
+    HapticFeedback.lightImpact();
+    showNotchToast(
+      context,
+      t.setDuplicated,
+      icon: PhosphorIconsFill.copy,
+      accent: context.gc.sage,
+      action: t.undo,
+      onTap: () => fit.removeSetObject(exIdx, copy),
+      duration: const Duration(milliseconds: 3200),
     );
   }
 
@@ -384,7 +1221,7 @@ class SessionScreen extends StatelessWidget {
   }
 
   Widget _nextRow(GymColors gc, String id) {
-    final target = fit.nextTarget(id)!;
+    final up = fit.nextTarget(id)?.up ?? fit.holdGoesUp(id);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(
@@ -394,19 +1231,34 @@ class SessionScreen extends StatelessWidget {
               style: AppTheme.f(11, weight: FontWeight.w600, color: gc.brass, letterSpacing: 0.4)),
           const SizedBox(width: 8),
           Expanded(
-            child: RichText(
-              text: TextSpan(
+            child: LayoutBuilder(builder: (context, box) {
+              final main = TextSpan(
                 text: fit.nextTargetLabel(id),
                 style: AppTheme.f(12,
-                    weight: FontWeight.w600, color: target.up ? gc.ember : gc.textSecondary),
+                    weight: FontWeight.w600, color: up ? gc.ember : gc.textSecondary),
+              );
+              final why = fit.nextWhy(id);
+              if (why == null) return Text.rich(main);
+              final holdStyle = AppTheme.f(11.5, weight: FontWeight.w400, color: gc.textTertiary);
+              final both = TextSpan(children: [main, TextSpan(text: ' · $why', style: holdStyle)]);
+              final painter = TextPainter(
+                text: both,
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+              )..layout(maxWidth: box.maxWidth);
+              final fits = !painter.didExceedMaxLines;
+              painter.dispose();
+              if (fits) return Text.rich(both);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (!target.up)
-                    TextSpan(
-                        text: ' · ${t.nextHold}',
-                        style: AppTheme.f(11.5, weight: FontWeight.w400, color: gc.textTertiary)),
+                  Text.rich(main),
+                  const SizedBox(height: 2),
+                  Text(why, style: holdStyle),
                 ],
-              ),
-            ),
+              );
+            }),
           ),
         ],
       ),
@@ -430,8 +1282,11 @@ class SessionScreen extends StatelessWidget {
   static const _effortCol = 36.0;
   static const _cardPad = 8.0;
   static const _rowPad = 14.0;
+  static const _prevFlex = 6;
+  static const _cellFlex = 5;
 
-  Widget _setsHeader(GymColors gc, String mode, bool repsOnly, String id, bool locked) {
+  Widget _setsHeader(GymColors gc, String mode, bool repsOnly, bool sided,
+      {bool list = false, String? exId, bool locked = false}) {
     final s = AppTheme.f(11, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4);
 
     Widget label(String t) => FittedBox(
@@ -439,6 +1294,7 @@ class SessionScreen extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(t, maxLines: 1, softWrap: false, style: s),
         );
+    final id = exId ?? '';
     // The weight header doubles as a kg/lb switch for this one exercise.
     Widget unitToggle() => Semantics(
           button: true,
@@ -465,12 +1321,15 @@ class SessionScreen extends StatelessWidget {
         );
     final effort = _showsEffort(mode);
     final gap = effort ? _tightGap : _gap;
-    final headers = _headers(mode, repsOnly);
     return Row(children: [
       SizedBox(width: _numCol, child: label(t.setCol)),
-      for (final h in headers) ...[
+      if (list) ...[
         SizedBox(width: gap),
-        Expanded(child: h == _weightHeader ? unitToggle() : label(h)),
+        Expanded(flex: _prevFlex, child: label(t.previousCol)),
+      ],
+      for (final h in _headers(mode, repsOnly, sided, fit.distanceUnitFor(id))) ...[
+        SizedBox(width: gap),
+        Expanded(flex: _cellFlex, child: h == _weightHeader ? unitToggle() : label(h)),
       ],
       if (effort) ...[
         SizedBox(width: gap),
@@ -481,6 +1340,27 @@ class SessionScreen extends StatelessWidget {
     ]);
   }
 
+  Widget _liveBpm(GymColors gc) => ListenableBuilder(
+        listenable: Listenable.merge([HeartRate.strap.bpm, LiveHeartRate.bpm]),
+        builder: (_, _) {
+          final bpm = HeartRate.strap.bpm.value ?? LiveHeartRate.bpm.value;
+          return bpm == null
+            ? const SizedBox.shrink()
+            : Semantics(
+                label: '$bpm ${t.healthBpm}',
+                excludeSemantics: true,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 12),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(PhosphorIconsRegular.heart, size: 15, color: gc.textSecondary),
+                    const SizedBox(width: 6),
+                    RollingText('$bpm', style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary)),
+                  ]),
+                ),
+              );
+        },
+      );
+
   Widget _liveBar(GymColors gc, bool locked) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -488,28 +1368,35 @@ class SessionScreen extends StatelessWidget {
         if (locked)
           Flexible(child: _lockedChip(gc))
         else
-          Row(children: [
-            _stepOutButton(gc),
-            const SizedBox(width: 10),
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                  color: fit.sessionPaused ? gc.textTertiary : gc.ember, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              fit.sessionPaused ? t.paused : t.inProgress,
-              style: AppTheme.f(12,
-                  weight: FontWeight.w600,
-                  color: fit.sessionPaused ? gc.textTertiary : gc.ember,
-                  letterSpacing: 0.4),
-            ),
-          ]),
+          Flexible(
+            child: Row(children: [
+              _stepOutButton(gc),
+              const SizedBox(width: 10),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                    color: fit.sessionPaused ? gc.textTertiary : gc.ember, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  fit.sessionPaused ? t.paused : t.inProgress,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(12,
+                      weight: FontWeight.w600,
+                      color: fit.sessionPaused ? gc.textTertiary : gc.ember,
+                      letterSpacing: 0.4),
+                ),
+              ),
+            ]),
+          ),
         Row(children: [
-          RollingText(fit.elapsedLabel,
+          _liveBpm(gc),
+          _ticking(() => RollingText(fit.elapsedLabel,
               style: AppTheme.f(18,
-                  weight: FontWeight.w700, color: fit.sessionPaused ? gc.textSecondary : gc.text)),
+                  weight: FontWeight.w700, color: fit.sessionPaused ? gc.textSecondary : gc.text))),
           const SizedBox(width: 2),
           if (!locked)
             Semantics(
@@ -581,26 +1468,110 @@ class SessionScreen extends StatelessWidget {
         child: Icon(PhosphorIconsBold.caretDown, size: 15, color: gc.text),
       );
 
-  Widget _manualBar(GymColors gc, WorkoutSession s) {
-    return Row(children: [
-      _stepOutButton(gc),
-      const SizedBox(width: 12),
-      Icon(PhosphorIconsRegular.calendarPlus, size: 15, color: gc.brass),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          '${t.logging} · ${t.longDate(s.loggedAt ?? DateTime.now())}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.brass, letterSpacing: 0.6),
+  Widget _manualBar(BuildContext context, GymColors gc, WorkoutSession s) {
+    final start = fit.manualStart ?? s.loggedAt ?? DateTime.now();
+    final minutes = fit.manualMinutes;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        _stepOutButton(gc),
+        const SizedBox(width: 12),
+        Icon(PhosphorIconsRegular.calendarPlus, size: 15, color: gc.brass),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            '${t.logging} · ${t.longDate(start)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.brass, letterSpacing: 0.6),
+          ),
         ),
-      ),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        _manualChip(
+          gc,
+          PhosphorIconsRegular.clock,
+          TimeOfDay.fromDateTime(start).format(context),
+          t.manualStartTime,
+          () async {
+            final v = await askRuler(context,
+                title: t.manualStartTime,
+                value: (start.hour * 60 + start.minute).toDouble(),
+                min: 0,
+                max: 24 * 60 - 5,
+                step: 5,
+                majorEvery: 12,
+                format: (v) => TimeOfDay(hour: v.round() ~/ 60, minute: v.round() % 60).format(context),
+                tickLabel: (v) => '${v.round() ~/ 60}');
+            if (v != null) fit.setManualStart(v.round());
+          },
+        ),
+        const SizedBox(width: 8),
+        _manualChip(
+          gc,
+          PhosphorIconsRegular.timer,
+          minutes == 0 ? t.manualDurationUnset : '$minutes min',
+          t.manualDuration,
+          () async {
+            final v = await askRuler(context,
+                title: t.manualDuration,
+                value: (minutes == 0 ? 60 : minutes).toDouble(),
+                min: 5,
+                max: 240,
+                step: 5,
+                majorEvery: 6,
+                format: (v) => '${v.round()} min',
+                tickLabel: (v) => '${v.round()}');
+            if (v != null) fit.setManualMinutes(v.round());
+          },
+        ),
+      ]),
     ]);
   }
 
-  List<Widget> _cells(GymColors gc, int exIdx, int j, SessionSet st, String mode, bool repsOnly) {
+  Widget _manualChip(GymColors gc, IconData icon, String value, String label, VoidCallback onTap) => Semantics(
+        button: true,
+        label: label,
+        child: Pressable(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: gc.bgRaised,
+              borderRadius: BorderRadius.circular(100),
+              border: Border.all(color: gc.border),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 15, color: gc.brass),
+              const SizedBox(width: 8),
+              Text(value, style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),
+            ]),
+          ),
+        ),
+      );
+
+  List<Widget> _cells(GymColors gc, int exIdx, int j, SessionSet st, String mode, bool repsOnly, {bool list = false}) {
     final cardio = mode == 'cardio';
-    Widget reps() => _miniStepper(
+    final exId = fit.session!.exercises[exIdx].id;
+    final sided = fit.isSidedReps(exId);
+    final count = switch (mode) {
+      'cardio' => 2,
+      'time' => repsOnly ? 1 : 2,
+      _ => (sided ? 2 : 1) + (repsOnly ? 0 : 1),
+    };
+    final big = !list && !_showsEffort(mode) && count <= 2;
+    Widget step(
+      GymColors gc,
+      String value,
+      VoidCallback dec,
+      VoidCallback inc,
+      double minW, {
+      required void Function(BuildContext) onEdit,
+    }) =>
+        list
+            ? _pillCell(gc, value, dec, inc, minW, onEdit: onEdit)
+            : _miniStepper(gc, value, dec, inc, big ? minW * 1.25 : minW, onEdit: onEdit, big: big);
+    Widget repsStep() => step(
           gc,
           '${st.reps}',
           () => fit.bumpSessionReps(exIdx, j, -1),
@@ -613,29 +1584,78 @@ class SessionScreen extends StatelessWidget {
             max: 100,
             step: 1,
             majorEvery: 5,
+            typeFirst: true,
             onSave: (v) => fit.setSessionReps(exIdx, j, v.round()),
           ),
         );
-    final id = fit.session?.exercises[exIdx].id ?? '';
-    final lb = fit.isLbFor(id);
-    Widget weight() => _miniStepper(
+    Widget reps() {
+      final goal = st.goal;
+      if (goal == null || st.done) return repsStep();
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        repsStep(),
+        Text(goal, style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary)),
+      ]);
+    }
+
+    Widget repsLeft() => step(
           gc,
-          fit.weightValueFor(id, st.weight),
+          '${st.reps}',
+          () => fit.bumpSessionReps(exIdx, j, -1),
+          () => fit.bumpSessionReps(exIdx, j, 1),
+          18,
+          onEdit: (context) => _ruler(
+            context,
+            title: t.repsLeftTitle,
+            value: st.reps.toDouble(),
+            max: 100,
+            step: 1,
+            majorEvery: 5,
+            typeFirst: true,
+            onSave: (v) => fit.setSessionReps(exIdx, j, v.round()),
+          ),
+        );
+    Widget repsRight() => step(
+          gc,
+          '${st.repsR ?? st.reps}',
+          () => fit.bumpSessionRepsRight(exIdx, j, -1),
+          () => fit.bumpSessionRepsRight(exIdx, j, 1),
+          18,
+          onEdit: (context) => _ruler(
+            context,
+            title: t.repsRightTitle,
+            value: (st.repsR ?? st.reps).toDouble(),
+            max: 100,
+            step: 1,
+            majorEvery: 5,
+            typeFirst: true,
+            onSave: (v) => fit.setSessionRepsRight(exIdx, j, v.round()),
+          ),
+        );
+    Widget weight() => step(
+          gc,
+          fit.weightValueFor(exId, st.weight),
           () => fit.bumpSessionWeight(exIdx, j, -1),
           () => fit.bumpSessionWeight(exIdx, j, 1),
           26,
           onEdit: (context) => _ruler(
             context,
-            title: t.weightTitle(fit.unitsFor(id).toUpperCase()),
-            value: fit.toDisplayWeightFor(id, st.weight),
-            max: lb ? 660 : 300,
-            step: lb ? 1 : 0.5,
+            title: t.weightTitle(fit.unitsFor(exId).toUpperCase()),
+            value: fit.toShownFor(exId, st.weight),
+            max: fit.isLbFor(exId) ? 1540 : 700,
+            step: fit.rulerStepFor(exId),
             majorEvery: 10,
-            unit: fit.unitsFor(id),
+            unit: fit.unitsFor(exId),
+            typedDecimals: true,
+            typeFirst: true,
+            units: [
+              RulerUnit('kg', max: 700, step: fit.rulerStepIn(false), toBase: (v) => v, fromBase: (v) => v),
+              RulerUnit('lb', max: 1540, step: fit.rulerStepIn(true), toBase: fit.lbToKg, fromBase: fit.kgToLb),
+            ],
+            onUnit: (u) => fit.setExerciseUnits(exId, u),
             onSave: (v) => fit.setSessionWeightShown(exIdx, j, v),
           ),
         );
-    Widget time() => _miniStepper(
+    Widget time() => step(
           gc,
           durationLabel(st.sec ?? 0),
           () => fit.bumpSessionSeconds(exIdx, j, cardio ? -60 : -15),
@@ -656,46 +1676,50 @@ class SessionScreen extends StatelessWidget {
                   context,
                   title: t.timeSecondsTitle,
                   value: (st.sec ?? 0).toDouble(),
-                  max: 900,
+                  max: 3600,
                   step: 5,
                   majorEvery: 6,
                   format: (v) => clockLabel(v.round()),
                   onSave: (v) => fit.setSessionSeconds(exIdx, j, v.round()),
                 ),
         );
-    Widget distance() => _miniStepper(
+    Widget distance() => step(
           gc,
-          fit.distanceValue(st.km ?? 0),
+          fit.distanceValueFor(exId, st.km ?? 0),
           () => fit.bumpSessionDistance(exIdx, j, -1),
           () => fit.bumpSessionDistance(exIdx, j, 1),
           30,
           onEdit: (context) => _ruler(
             context,
-            title: t.distanceTitle(fit.distanceUnit),
-            value: fit.toDisplayKm(st.km ?? 0),
+            title: t.distanceTitle(fit.distanceUnitFor(exId)),
+            value: fit.toDisplayKmFor(exId, st.km ?? 0),
             max: 100,
             step: 0.1,
             majorEvery: 10,
-            unit: fit.distanceUnit,
+            unit: fit.distanceUnitFor(exId),
             onSave: (v) => fit.setSessionDistanceShown(exIdx, j, v),
           ),
         );
     return switch (mode) {
       'cardio' => [distance(), time()],
       'time' => [time(), if (!repsOnly) weight()],
-      _ => [if (!repsOnly) weight(), reps()],
+      _ => [if (!repsOnly) weight(), if (sided) ...[repsLeft(), repsRight()] else reps()],
     };
   }
 
   static const _weightHeader = '\u0000weight';
 
-  List<String> _headers(String mode, bool repsOnly) => switch (mode) {
-        'cardio' => [t.distanceCol(fit.distanceUnit.toUpperCase()), t.timeCol],
-        'time' => [t.timeCol, if (!repsOnly) _weightHeader],
-        _ => [if (!repsOnly) _weightHeader, t.repsCol],
+  List<String> _headers(String mode, bool repsOnly, bool sided, String dist) => switch (mode) {
+        'cardio' => [t.distanceCol(dist.toUpperCase()), t.timeCol],
+        'time' => [sided ? t.timePerSideCol : t.timeCol, if (!repsOnly) _weightHeader],
+        _ => [
+            if (!repsOnly) _weightHeader,
+            if (sided) ...[t.repsLeftCol, t.repsRightCol] else t.repsCol,
+          ],
       };
 
-  Widget _setRow(GymColors gc, int exIdx, int j, SessionSet st, bool repsOnly, bool locked) {
+  Widget _setRow(GymColors gc, int exIdx, int j, SessionSet st, bool repsOnly, bool locked,
+      {bool list = false, LoggedSet? prev}) {
     final mode = fit.modeOf(fit.session?.exercises[exIdx].id ?? '');
     return Builder(
       builder: (ctx) => GestureDetector(
@@ -706,17 +1730,18 @@ class SessionScreen extends StatelessWidget {
                 HapticFeedback.mediumImpact();
                 _kindSheet(ctx, exIdx, j, st.kind);
               },
-        child: _setRowBody(gc, exIdx, j, st, repsOnly, locked, mode),
+        child: _setRowBody(gc, exIdx, j, st, repsOnly, locked, mode, list: list, prev: prev),
       ),
     );
   }
 
-  Widget _setRowBody(GymColors gc, int exIdx, int j, SessionSet st, bool repsOnly, bool locked, String mode) {
+  Widget _setRowBody(GymColors gc, int exIdx, int j, SessionSet st, bool repsOnly, bool locked, String mode,
+      {bool list = false, LoggedSet? prev}) {
     final effort = _showsEffort(mode);
     final gap = effort ? _tightGap : _gap;
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
-      padding: const EdgeInsets.symmetric(horizontal: _rowPad, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: list ? 8 : _rowPad, vertical: list ? 4 : 10),
       decoration: BoxDecoration(
         color: st.done ? gc.sageSoft : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
@@ -736,38 +1761,60 @@ class SessionScreen extends StatelessWidget {
             ),
           ),
         ),
-        for (final cell in _cells(gc, exIdx, j, st, mode, repsOnly)) ...[
+        if (list) ...[
           SizedBox(width: gap),
-          Expanded(child: cell),
+          Expanded(flex: _prevFlex, child: _prevCell(gc, exIdx, j, prev, locked)),
+        ],
+        for (final cell in _cells(gc, exIdx, j, st, mode, repsOnly, list: list)) ...[
+          SizedBox(width: gap),
+          Expanded(flex: list ? _cellFlex : 1, child: cell),
         ],
         if (effort) ...[
           SizedBox(width: gap),
           SizedBox(width: _effortCol, child: _effortCell(gc, exIdx, j, st, mode, locked)),
         ],
         SizedBox(width: gap),
+        if (list && !st.done && _holdable(exIdx, st))
+          _holdCell(gc, exIdx, j)
+        else
         Semantics(
           button: true,
           checked: st.done,
           label: t.markSet(j + 1),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => fit.toggleSet(exIdx, j),
+            onTap: () => list ? fit.toggleSetAt(exIdx, j) : fit.toggleSet(exIdx, j),
             child: SizedBox(
               width: 44,
               height: 44,
               child: Center(
-                child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: st.done ? gc.sage : Colors.transparent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: st.done ? gc.sage : gc.textTertiary, width: 2),
-                ),
-                  child: st.done
-                      ? Center(child: SvgPathIcon(Ic.checkBold, size: 14, color: Colors.white))
-                      : null,
-                ),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: st.done ? gc.sage : Colors.transparent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: st.done || st.half ? gc.sage : gc.textTertiary, width: 2),
+                    ),
+                    child: st.done
+                        ? Center(child: SvgPathIcon(Ic.checkBold, size: 14, color: Colors.white))
+                        : st.half
+                            ? Padding(
+                                padding: const EdgeInsets.all(2),
+                                child: ClipOval(
+                                  child: FractionallySizedBox(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    widthFactor: 0.5,
+                                    child: ColoredBox(color: gc.sage),
+                                  ),
+                                ),
+                              )
+                            : null,
+                  ),
+                  if (fit.liveSetIsRecord(exIdx, j))
+                    Positioned(top: -6, right: -8, child: RecordBadge(label: sentenceCase(t.personalRecord))),
+                ]),
               ),
             ),
           ),
@@ -863,7 +1910,7 @@ class SessionScreen extends StatelessWidget {
     final exercise = fit.exerciseById(ex.id);
     if (exercise == null || ex.sets.isEmpty) return const SizedBox.shrink();
     final next = ex.sets.firstWhere((s) => !s.done, orElse: () => ex.sets.last);
-    final hint = fit.plateHint(exercise.equipment, next.weight);
+    final hint = fit.plateHint(exercise.equipment, next.weight, id: ex.id);
     if (hint == null) return const SizedBox.shrink();
 
     return Semantics(
@@ -871,7 +1918,8 @@ class SessionScreen extends StatelessWidget {
       label: t.toolTitle('plate'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => showPlateSheet(context, fit.toDisplayWeight(next.weight)),
+        onTap: () => showPlateSheet(context, fit.toDisplayWeight(next.weight),
+            startBar: fit.barFor(ex.id, equipment: exercise.equipment)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(_rowPad, 8, _rowPad, 0),
           child: Row(
@@ -895,8 +1943,6 @@ class SessionScreen extends StatelessWidget {
 
   Color _kindColor(GymColors gc, SetKind kind) => setKindColor(gc, kind);
 
-  String _kindLabel(SetKind kind) => setKindLabel(kind);
-
   Widget _setBadge(GymColors gc, int exIdx, int j, SessionSet st) {
     final sets = fit.session?.exercises[exIdx].sets ?? const <SessionSet>[];
     var working = 0;
@@ -910,13 +1956,84 @@ class SessionScreen extends StatelessWidget {
             ? '$working'
             : '$working·$tag';
     final text = st.rpe == null || fit.logRpe ? base : '$base${fit.effortTag(st.rpe!)}';
-    return FittedBox(
+    final label = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Text(text,
           maxLines: 1,
           softWrap: false,
           style: AppTheme.f(16, weight: FontWeight.w700, color: _kindColor(gc, st.kind))),
+    );
+    if (st.note.trim().isEmpty) return label;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Flexible(child: label),
+      const SizedBox(width: 3),
+      Icon(PhosphorIconsFill.notePencil, size: 10, color: gc.accent),
+    ]);
+  }
+
+  Widget _setRestRow(BuildContext context, GymColors gc, int exIdx, int j, int? own, VoidCallback changed) {
+    final normal = fit.normalRestAfter(exIdx, j);
+    final value = own == null ? null : (own == 0 ? t.noRestTimer : clockLabel(own));
+    Future<void> pick() async {
+      final start = own ?? (normal > 0 ? normal : 90);
+      final v = await askRuler(context,
+          title: t.restAfterThisSet,
+          value: ((start / 5).round() * 5).clamp(5, 900).toDouble(),
+          min: 5,
+          max: 900,
+          step: 5,
+          majorEvery: 6,
+          format: (v) => clockLabel(v.round()),
+          tickLabel: (v) => clockLabel(v.round()),
+          clearLabel: t.noRestTimer);
+      if (v == null) return;
+      fit.setSetRest(exIdx, j, v.isNaN ? 0 : v.round());
+      changed();
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Icon(PhosphorIconsRegular.timer, size: 17, color: own == null ? gc.textSecondary : gc.accent),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.restAfterThisSet, style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),
+            const SizedBox(height: 1),
+            Text(
+                own == null
+                    ? t.restUsual(normal > 0 ? clockLabel(normal) : t.noRestTimer)
+                    : t.restJustToday,
+                style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
+          ]),
+        ),
+        if (own != null)
+          IconButton(
+            tooltip: t.restUseUsual,
+            visualDensity: VisualDensity.compact,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              fit.setSetRest(exIdx, j, null);
+              changed();
+            },
+            icon: Icon(PhosphorIconsBold.arrowCounterClockwise, size: 14, color: gc.textSecondary),
+          ),
+        Pressable(
+          scale: 0.94,
+          onTap: pick,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: own == null ? gc.bgRaised : gc.accentSoft,
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: Text(value ?? t.restChange,
+                style: AppTheme.f(12.5, weight: FontWeight.w700, color: own == null ? gc.text : gc.accent)),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -932,11 +2049,8 @@ class SessionScreen extends StatelessWidget {
           final kindNow = live?.kind ?? current;
           return Container(
             padding: sheetPad(sheet),
-            decoration: BoxDecoration(
-              color: gc.bgRaised,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SingleChildScrollView(
+            decoration: sheetDecoration(gc),
+            child: SheetScroll(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -947,39 +2061,18 @@ class SessionScreen extends StatelessWidget {
                       style: AppTheme.f(12,
                           weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
                   const SizedBox(height: 12),
-                  for (final kind in SetKind.values) ...[
-                    if (kind != SetKind.values.first) const SizedBox(height: 8),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setSheet(() => fit.setSetKind(exIdx, j, kind)),
-                      child: Container(
-                        padding: const EdgeInsets.all(15),
-                        decoration: BoxDecoration(
-                          color: kind == kindNow ? gc.bgRaised2 : Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          border:
-                              Border.all(color: kind == kindNow ? _kindColor(gc, kind) : gc.border),
-                        ),
-                        child: Row(children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration:
-                                BoxDecoration(color: _kindColor(gc, kind), shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(_kindLabel(kind),
-                                style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-                          ),
-                          if (kind == kindNow)
-                            Icon(PhosphorIconsBold.check, size: 14, color: _kindColor(gc, kind)),
-                        ]),
-                      ),
-                    ),
-                  ],
+                  SetKindOptions(
+                    current: kindNow,
+                    onPick: (kind) => setSheet(() => fit.setSetKind(exIdx, j, kind)),
+                  ),
                   const SizedBox(height: 14),
-                  Text(t.setTypeHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+                  _setRestRow(sheet, gc, exIdx, j, live?.rest, () => setSheet(() {})),
+                  const SizedBox(height: 18),
+                  SetNoteField(
+                    initial: live?.note ?? '',
+                    last: fit.previousSet(fit.session?.exercises[exIdx].id ?? '', j)?.note,
+                    onChanged: (v) => fit.setSetNote(exIdx, j, v),
+                  ),
                   const SizedBox(height: 18),
                   PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
                   const SizedBox(height: 4),
@@ -1014,6 +2107,7 @@ class SessionScreen extends StatelessWidget {
     VoidCallback inc,
     double minW, {
     required void Function(BuildContext) onEdit,
+    bool big = false,
   }) {
     Widget b(String g, String semantic, VoidCallback t) => Semantics(
           button: true,
@@ -1052,7 +2146,7 @@ class SessionScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4),
               alignment: Alignment.center,
               child: RollingText(value,
-                  style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
+                  style: AppTheme.f(big ? 19 : 15, weight: big ? FontWeight.w800 : FontWeight.w700, color: gc.text)),
             ),
           ),
           const SizedBox(width: 3),
@@ -1073,8 +2167,14 @@ class SessionScreen extends StatelessWidget {
     int majorEvery = 10,
     String unit = '',
     String Function(double)? format,
+    bool typedDecimals = false,
+    bool typeFirst = false,
+    List<RulerUnit> units = const [],
+    ValueChanged<String>? onUnit,
   }) async {
     final v = await askRuler(context,
+        units: units,
+        onUnit: onUnit,
         title: title,
         value: value,
         min: 0,
@@ -1083,39 +2183,86 @@ class SessionScreen extends StatelessWidget {
         unit: unit,
         majorEvery: majorEvery,
         format: format,
-        tickLabel: format);
+        tickLabel: format,
+        typedDecimals: typedDecimals,
+        typeFirst: typeFirst);
     if (v != null) onSave(v);
   }
 
-  Widget _holdCard(GymColors gc) {
+  Widget _ticking(Widget Function() build) =>
+      ValueListenableBuilder<int>(valueListenable: fit.clock, builder: (_, _, _) => build());
+
+  Widget _holdCard(GymColors gc) => _ticking(() => _holdPanel(gc));
+
+  Widget _holdPanel(GymColors gc) {
     final count = fit.sessionSetCount;
     final lead = fit.holdLead;
+    final over = fit.holdOvertime;
     return TimerPanel(
-      label: lead > 0 ? t.getReady : t.holdLabel,
-      remaining: lead > 0 ? lead : fit.holdRemaining ?? 0,
+      label: over
+          ? t.holdOvertime
+          : lead > 0
+          ? (fit.switchingSides ? t.switchSides : t.getReady)
+          : fit.modeOf(fit.session?.exercises[fit.holdEx].id ?? '') == 'cardio'
+              ? t.kindCardio
+              : fit.holdSides > 1
+                  ? t.sideOfTwo('${fit.holdSide + 1}')
+                  : t.holdLabel,
+      remaining: over ? fit.holdTotal : (lead > 0 ? lead : fit.holdRemaining ?? 0),
       total: lead > 0 ? WorkoutState.holdLeadIn : fit.holdTotal,
+      clock: over ? '+${clockLabel(fit.holdExtra)}' : null,
       elapsed: fit.elapsedLabel,
       elapsedLabel: t.elapsedCaps,
       sets: '${count.done}/${count.total}',
       setsLabel: t.setsCaps,
-      hint: t.tapToStop,
+      hint: fit.holdPaused ? t.holdPausedHint : t.tapToPause,
       color: gc.accent,
-      onTap: fit.stopHold,
+      onTap: fit.toggleHoldPause,
     );
   }
 
-  Widget _restCard(GymColors gc, WorkoutSession s) {
+  Widget _restCard(BuildContext context, GymColors gc, WorkoutSession s) => Dismissible(
+        key: ValueKey(s.restEndsAt ?? s.restFrozen),
+        resizeDuration: null,
+        onDismissed: (_) {
+          HapticFeedback.lightImpact();
+          fit.skipRest();
+        },
+        child: _ticking(() => _restPanel(context, gc, s)),
+      );
+
+  Future<void> _editRest(BuildContext context, WorkoutSession s) async {
+    final v = await askRuler(context,
+        title: t.restTimer,
+        value: (((s.restRemaining ?? fit.restTotal) / 5).round() * 5).toDouble(),
+        min: 5,
+        max: 600,
+        step: 5,
+        majorEvery: 6,
+        format: (v) => clockLabel(v.round()),
+        tickLabel: (v) => clockLabel(v.round()),
+        hint: t.swipeToSkipHint,
+        clearLabel: t.liveSkipRest);
+    if (v == null || fit.session != s) return;
+    if (v.isNaN) {
+      fit.skipRest();
+    } else {
+      fit.setRest(v.round());
+    }
+  }
+
+  Widget _restPanel(BuildContext context, GymColors gc, WorkoutSession s) {
     final count = fit.sessionSetCount;
     return TimerPanel(
-      label: t.liveResting,
+      label: s.restSwitch ? t.switchSides : t.liveResting,
       remaining: s.restRemaining ?? 0,
       total: fit.restTotal,
       elapsed: fit.elapsedLabel,
       elapsedLabel: t.elapsedCaps,
       sets: '${count.done}/${count.total}',
       setsLabel: t.setsCaps,
-      hint: t.tapToSkip,
-      onTap: fit.skipRest,
+      hint: t.tapToChange,
+      onTap: () => _editRest(context, s),
       onMinus: () => fit.nudgeRest(-15),
       onPlus: () => fit.nudgeRest(15),
     );
@@ -1123,33 +2270,37 @@ class SessionScreen extends StatelessWidget {
 
   Widget _mainAction(GymColors gc, SessionExercise? ex, int exIdx, int total, bool locked) {
     final pending = ex == null ? -1 : ex.sets.indexWhere((st) => !st.done);
-    if (pending >= 0 && ex != null && fit.isTimed(ex.id)) {
+    if (pending >= 0 && ex != null && fit.runsClock(ex.id) && (ex.sets[pending].sec ?? 30) > 0) {
       if (fit.holding && fit.holdEx == exIdx) {
-        return PrimaryButton(
-          label: '${t.stopLabel} · ${durationLabel(fit.holdRemaining ?? 0)}',
-          onTap: fit.stopHold,
-          height: 56,
-        );
+        return _ticking(() => PrimaryButton(
+              label: fit.holdPaused
+                  ? t.finishHoldNow
+                  : fit.holdOvertime
+                      ? '${t.stopLabel} · +${durationLabel(fit.holdExtra)}'
+                      : '${t.stopLabel} · ${durationLabel(fit.holdRemaining ?? 0)}',
+              onTap: fit.holdPaused ? fit.completeHold : fit.stopHold,
+              height: 52,
+            ));
       }
       return PrimaryButton(
-        label: t.startHold(durationLabel(ex.sets[pending].sec ?? 30)),
+        label: t.startHold(fit.holdLength(ex.id, ex.sets[pending].sec ?? 30)),
         icon: Ic.play,
         onTap: () => fit.startHold(exIdx, pending),
-        height: 56,
+        height: 52,
       );
     }
     if (pending >= 0) {
-      return PrimaryButton(label: t.setDone, onTap: () => fit.toggleSet(exIdx, pending), height: 56);
+      return PrimaryButton(label: t.setDone, onTap: () => fit.toggleSet(exIdx, pending), height: 52);
     }
     if (fit.pendingAfter(exIdx) != null) {
-      return PrimaryButton(label: t.nextExercise, onTap: fit.goNextPending, height: 56);
+      return PrimaryButton(label: t.nextExercise, onTap: fit.goNextPending, height: 52);
     }
     if (exIdx < total - 1) {
       return _guard(
-          locked, PrimaryButton(label: t.nextExercise, onTap: fit.nextExercise, height: 56));
+          locked, PrimaryButton(label: t.nextExercise, onTap: fit.nextExercise, height: 52));
     }
     return _guard(
-        locked, PrimaryButton(label: t.finishSession, onTap: fit.finishSession, height: 56));
+        locked, PrimaryButton(label: t.finishSession, onTap: fit.finishSession, height: 52));
   }
 
   Widget _textAction(GymColors gc, String label, VoidCallback onTap) => Semantics(
@@ -1160,6 +2311,7 @@ class SessionScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Text(label,
+                textAlign: TextAlign.center,
                 style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
           ),
         ),
@@ -1193,6 +2345,7 @@ class SessionScreen extends StatelessWidget {
     final vsLast = fit.summaryVsLast;
     final vol = fit.summaryVolumeKg;
     final sets = fit.session?.summarySets ?? 0;
+    final next = fit.nextRoutineToday;
 
     return _Celebrate(
       active: sets > 0 && fit.gamification,
@@ -1201,7 +2354,7 @@ class SessionScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Rise(index: 0, child: _finishHero(gc, prs: prs, streak: streak, goalHit: goalHit)),
+            Rise(index: 0, child: _finishHero(context, gc, prs: prs, streak: streak, goalHit: goalHit)),
             const SizedBox(height: 18),
             Rise(
               index: 1,
@@ -1213,16 +2366,72 @@ class SessionScreen extends StatelessWidget {
                 Expanded(child: _countUp(vol, (v) => _sumCard(gc, t.volume, fit.volumeLabel(v)))),
               ]),
             ),
-            const SizedBox(height: 10),
-            Rise(
-              index: 2,
-              child: vsLast != null && vsLast > 0 ? _vsLastCard(gc, vol, vsLast) : _firstTimeCard(gc),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: fit.forgotEndAt == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Rise(index: 2, child: _forgotCard(gc, fit.forgotEndAt!)),
+                    ),
             ),
+            if (vsLast != null || fit.summaryFirstTime) ...[
+              const SizedBox(height: 10),
+              Rise(
+                index: 2,
+                child: vsLast != null ? _vsLastCard(gc, vsLast) : _firstTimeCard(gc),
+              ),
+            ],
+            if (prs > 0 && fit.summaryRecords.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Rise(index: 2, child: _recordsCard(context, gc, fit.summaryRecords)),
+            ],
+            AnimatedSize(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: fit.summaryLevelUp == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Rise(index: 3, child: _levelUpCard(context, gc, fit.summaryLevelUp!)),
+                    ),
+            ),
+            if (fit.filedSession != null && fit.isCardioSession(fit.filedSession!)) ...[
+              const SizedBox(height: 10),
+              Rise(index: 3, child: SessionFeelCard(fit.filedSession!)),
+            ],
+            if (fit.askCheckIn && fit.filedSession != null) ...[
+              const SizedBox(height: 10),
+              Rise(index: 3, child: CheckInCard(fit.filedSession!)),
+            ],
+            if (fit.tuneTargets.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Rise(index: 3, child: _TuneCard(fit.tuneTargets)),
+            ],
+            if (fit.sessionExtras.isNotEmpty || identical(_extrasFor, fit.session)) ...[
+              const SizedBox(height: 10),
+              const Rise(index: 3, child: _ExtrasCard()),
+            ],
+            if (fit.filedSession case final filed?) ...[
+              const SizedBox(height: 10),
+              Rise(index: 3, child: SessionPhotos(filed)),
+            ],
+            if (next != null) ...[
+              const SizedBox(height: 18),
+              Rise(index: 3, child: _nextRoutineCard(gc, next)),
+            ],
             const SizedBox(height: 18),
             Rise(
               index: 3,
               child: Row(children: [
-                Expanded(child: PrimaryButton(label: t.done, onTap: fit.saveAndExit)),
+                Expanded(
+                  child: next == null
+                      ? PrimaryButton(label: t.done, onTap: fit.saveAndExit)
+                      : PrimaryButton(label: t.done, bg: gc.bgRaised, fg: gc.text, onTap: fit.saveAndExit),
+                ),
                 const SizedBox(width: 10),
                 Semantics(
                   button: true,
@@ -1239,6 +2448,18 @@ class SessionScreen extends StatelessWidget {
                 ),
               ]),
             ),
+            if (fit.sessionRoutine != null && fit.sessionEditedRoutine) ...[
+              const SizedBox(height: 10),
+              Rise(
+                index: 4,
+                child: GhostButton(
+                  label: t.saveToRoutine,
+                  icon: PhosphorIconsRegular.listChecks,
+                  highlight: true,
+                  onTap: () => _saveRoutine(context),
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Rise(
               index: 4,
@@ -1271,12 +2492,12 @@ class SessionScreen extends StatelessWidget {
                 ),
               ),
             ],
-            if (fit.sessionRoutine == null || fit.sessionEditedRoutine) ...[
+            if (fit.sessionRoutine == null) ...[
               const SizedBox(height: 10),
               Rise(
                 index: 7,
                 child: GhostButton(
-                  label: fit.sessionRoutine == null ? t.saveAsRoutine : t.saveToRoutine,
+                  label: t.saveAsRoutine,
                   icon: PhosphorIconsRegular.listChecks,
                   onTap: () => _saveRoutine(context),
                 ),
@@ -1288,71 +2509,179 @@ class SessionScreen extends StatelessWidget {
     );
   }
 
+  Widget _nextRoutineCard(GymColors gc, Routine next) {
+    final today = fit.routinesOn(todayDate());
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        color: gc.bgRaised,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: gc.accent.withValues(alpha: 0.35), width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(t.nextToday.toUpperCase(),
+              style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.accent, letterSpacing: 1.4)),
+          const SizedBox(height: 7),
+          Text(fit.routineTitle(next),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, height: 1.15)),
+          const SizedBox(height: 5),
+          Text(
+              [
+                t.exerciseCount(next.exerciseIds.length),
+                if (today.length > 1) t.routineOfDay(today.indexOf(next) + 1, today.length),
+              ].join(' · '),
+              style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
+          const SizedBox(height: 16),
+          PrimaryButton(label: t.startWorkout, icon: Ic.play, height: 52, onTap: fit.startNextRoutine),
+        ],
+      ),
+    );
+  }
+
   Future<void> _saveRoutine(BuildContext context) async {
     final accent = context.gc.sage;
     final routine = fit.sessionRoutine;
     if (routine != null) {
-      if (!await _confirmRoutineChanges(context, routine) || !context.mounted) return;
-      fit.saveSessionIntoRoutine();
+      final skip = await _confirmRoutineChanges(context, routine);
+      if (skip == null || !context.mounted) return;
+      fit.saveSessionIntoRoutine(skip: skip);
       showNotchToast(context, t.routineUpdated, icon: PhosphorIconsFill.listChecks, accent: accent);
       return;
     }
-    final name = await askText(context, title: t.routineName, initial: t.newRoutineName);
+    final name = await askText(context, title: t.routineName, initial: fit.filedSession?.name ?? t.newRoutineName);
     if (name == null || !context.mounted || fit.saveSessionAsRoutine(name).isEmpty) return;
     showNotchToast(context, t.savedAsRoutine, icon: PhosphorIconsFill.listChecks, accent: accent);
   }
 
-  Future<bool> _confirmRoutineChanges(BuildContext context, Routine routine) async {
+  Future<Set<String>?> _confirmRoutineChanges(BuildContext context, Routine routine) async {
     final gc = context.gc;
-    final changes = fit.sessionRoutineChanges;
-    Widget row(IconData icon, Color color, String text) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle),
-              child: Icon(icon, size: 13, color: color),
+    final edits = fit.sessionRoutineEdits;
+    final skip = {for (final e in edits) if (e.down) e.key};
+    String named(Exercise ex, String? slot) {
+      if (slot == null) return exerciseName(ex);
+      final repeat = fit.routineRepeat(routine, slot);
+      return repeat.of > 1
+          ? '${exerciseName(ex)} (${t.routineRepeatTag(repeat.n, repeat.of).toLowerCase()})'
+          : exerciseName(ex);
+    }
+
+    (IconData, Color, String) look(({String key, String kind, Exercise ex, Exercise? was, String? slot, String detail, bool down}) e) =>
+        switch (e.kind) {
+          'add' => (PhosphorIconsBold.plus, gc.sage, exerciseName(e.ex)),
+          'remove' => (PhosphorIconsBold.minus, gc.danger, exerciseName(e.ex)),
+          'swap' => (
+              PhosphorIconsBold.arrowsLeftRight,
+              gc.brass,
+              e.was == null ? exerciseName(e.ex) : '${exerciseName(e.was!)} → ${exerciseName(e.ex)}'
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
+          'order' => (PhosphorIconsBold.arrowsDownUp, gc.brass, t.routineOrderChanged),
+          'sets' => (
+              PhosphorIconsBold.stack,
+              gc.brass,
+              '${named(e.ex, e.slot)} · ${e.detail} ${t.statSets.toLowerCase()}'
             ),
-          ]),
-        );
+          'reps' => (
+              PhosphorIconsBold.repeat,
+              gc.brass,
+              '${named(e.ex, e.slot)} · ${t.repsTitle.toLowerCase()} ${e.detail}'
+            ),
+          _ => (
+              PhosphorIconsBold.barbell,
+              gc.brass,
+              '${named(e.ex, e.slot)} · ${t.weightLabel.toLowerCase()} ${e.detail}'
+            ),
+        };
+
     final ok = await showAppDialog<bool>(
       context: context,
-      builder: (dctx) => appDialog(
-        gc,
-        title: Text(t.saveChangesTitle(fit.routineTitle(routine)),
-            style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
-        content: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(dctx).height * 0.45),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.saveChangesBody,
-                    style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
-                const SizedBox(height: 12),
-                for (final e in changes.added) row(PhosphorIconsBold.plus, gc.sage, exerciseName(e)),
-                for (final e in changes.removed) row(PhosphorIconsBold.minus, gc.danger, exerciseName(e)),
-                if (changes.reordered) row(PhosphorIconsBold.arrowsDownUp, gc.brass, t.routineOrderChanged),
-              ],
+      builder: (dctx) => StatefulBuilder(
+        builder: (dctx, setDialog) {
+          Widget row(({String key, String kind, Exercise ex, Exercise? was, String? slot, String detail, bool down}) e) {
+            final (icon, color, text) = look(e);
+            final on = !skip.contains(e.key);
+            return Semantics(
+              checked: on,
+              label: text,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setDialog(() => on ? skip.add(e.key) : skip.remove(e.key));
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(children: [
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: on ? 1 : 0.4,
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle),
+                        child: Icon(icon, size: 13, color: color),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 180),
+                        style: AppTheme.f(14, weight: FontWeight.w600, color: on ? gc.text : gc.textTertiary),
+                        child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: on ? gc.accent : Colors.transparent,
+                        border: Border.all(color: on ? gc.accent : gc.textTertiary, width: 1.5),
+                      ),
+                      child: on ? Icon(PhosphorIconsBold.check, size: 12, color: gc.onEmber) : null,
+                    ),
+                  ]),
+                ),
+              ),
+            );
+          }
+
+          final any = edits.any((e) => !skip.contains(e.key));
+          return appDialog(
+            gc,
+            title: Text(t.saveChangesTitle(fit.routineTitle(routine)),
+                style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
+            content: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(dctx).height * 0.45),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(edits.length > 1 ? t.saveChangesPickBody : t.saveChangesBody,
+                        style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
+                    const SizedBox(height: 12),
+                    for (final e in edits) row(e),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-        actions: [
-          dialogAction(t.cancel, gc.textSecondary, () => Navigator.of(dctx).pop(false), strong: false),
-          dialogAction(t.save, gc.accent, () => Navigator.of(dctx).pop(true)),
-        ],
+            actions: [
+              dialogAction(t.cancel, gc.textSecondary, () => Navigator.of(dctx).pop(false), strong: false),
+              dialogAction(t.save, any ? gc.accent : gc.textTertiary, () {
+                if (any) Navigator.of(dctx).pop(true);
+              }),
+            ],
+          );
+        },
       ),
     );
-    return ok ?? false;
+    return ok == true ? skip : null;
   }
 
   Widget _countUp(double to, Widget Function(double v) builder) => TweenAnimationBuilder<double>(
@@ -1362,7 +2691,9 @@ class SessionScreen extends StatelessWidget {
         builder: (context, v, _) => builder(v),
       );
 
-  Widget _finishHero(GymColors gc, {required int prs, required int streak, required bool goalHit}) {
+  Widget _finishHero(BuildContext context, GymColors gc,
+      {required int prs, required int streak, required bool goalHit}) {
+    final filed = fit.sessionRoutine == null ? fit.filedSession : null;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Container(
@@ -1422,6 +2753,10 @@ class SessionScreen extends StatelessWidget {
                     child: Text(t.finishBody(prs: prs, streak: streak, goalHit: goalHit),
                         style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
                   ),
+                  if (filed != null) ...[
+                    const SizedBox(height: 14),
+                    _namePill(context, gc, filed),
+                  ],
                 ],
               ),
             ),
@@ -1431,10 +2766,43 @@ class SessionScreen extends StatelessWidget {
     );
   }
 
-  Widget _vsLastCard(GymColors gc, double now, double before) {
-    final diff = now - before;
-    final up = diff >= 0;
-    final pct = ((diff / before) * 100).round();
+  Widget _namePill(BuildContext context, GymColors gc, LoggedSession filed) {
+    final name = filed.name;
+    return Semantics(
+      button: true,
+      label: t.sessionName,
+      child: GestureDetector(
+        onTap: () async {
+          final v = await askText(context, title: t.sessionName, initial: name ?? '', hint: t.sessionNameHint);
+          if (v != null) fit.renameSession(filed, v);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 230),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: name == null ? gc.bgRaised2 : gc.accentSoft,
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(PhosphorIconsRegular.pencilSimple, size: 13, color: name == null ? gc.textSecondary : gc.accent),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(name ?? t.nameWorkout,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(12.5,
+                        weight: FontWeight.w700, color: name == null ? gc.textSecondary : gc.accent)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _vsLastCard(GymColors gc, int pct) {
+    final up = pct >= 0;
     return SoftCard(
       radius: 16,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1447,6 +2815,180 @@ class SessionScreen extends StatelessWidget {
         ),
         Text('${up ? '+' : ''}$pct%',
             style: AppTheme.f(16, weight: FontWeight.w700, color: up ? gc.sage : gc.textSecondary)),
+      ]),
+    );
+  }
+
+  Widget _forgotCard(GymColors gc, DateTime at) {
+    final time = t.clockTime(at);
+    return SoftCard(
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(PhosphorIconsRegular.clockCounterClockwise, size: 18, color: gc.accent),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.forgotEndTitle, style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
+              const SizedBox(height: 3),
+              Text(t.forgotEndBody(time),
+                  style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        PrimaryButton(
+          label: t.forgotEndAction(time),
+          height: 44,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            fit.endAtLastSet();
+          },
+        ),
+      ]),
+    );
+  }
+
+  Widget _levelUpCard(BuildContext context, GymColors gc, ({Exercise from, Exercise to, int reps}) level) {
+    final inRoutine = fit.levelUpInRoutine;
+    Widget link(String label, VoidCallback onTap) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Text(label, style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)),
+          ),
+        );
+    return SoftCard(
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Semantics(
+              button: true,
+              label: t.levelUpSee,
+              child: GestureDetector(
+                onTap: () => showExercisePreview(context, level.to),
+                child: SizedBox(width: 64, child: ExerciseMedia(ex: level.to, height: 64, radius: 14)),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(PhosphorIconsBold.trendUp, size: 13, color: gc.sage),
+                  const SizedBox(width: 6),
+                  Text(t.levelUpKicker,
+                      style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.sage, letterSpacing: 1.4)),
+                ]),
+                const SizedBox(height: 4),
+                Text(exerciseName(level.to),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
+                const SizedBox(height: 3),
+                Text(t.levelUpBody(level.reps, exerciseName(level.from)),
+                    style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Pressable(
+            onTap: () {
+              if (!inRoutine) {
+                showExercisePreview(context, level.to);
+                return;
+              }
+              final name = exerciseName(level.to);
+              final routine = fit.levelUpSwap();
+              if (routine == null) return;
+              HapticFeedback.lightImpact();
+              showNotchToast(context, t.levelUpSwapped(name, routine),
+                  icon: PhosphorIconsFill.checkCircle, accent: gc.sage);
+            },
+            child: Container(
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: gc.sageSoft, borderRadius: BorderRadius.circular(100)),
+              child: Text(inRoutine ? t.levelUpSwap(fit.routineTitle(fit.sessionRoutine!)) : t.levelUpSee,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(14, weight: FontWeight.w700, color: gc.sage)),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            link(t.levelUpLater, fit.levelUpLater),
+            Text('·', style: AppTheme.f(13, color: gc.textTertiary)),
+            link(t.levelUpStay, () {
+              final undo = fit.levelUpStay();
+              if (undo == null) return;
+              showNotchToast(context, t.levelUpStayed,
+                  icon: PhosphorIconsRegular.bellSlash,
+                  accent: gc.accent,
+                  action: t.undo,
+                  onTap: undo,
+                  duration: const Duration(milliseconds: 3600));
+            }),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _recordsCard(BuildContext context, GymColors gc, List<(LoggedExercise, LoggedSet)> records) {
+    const shown = 5;
+    Widget row((LoggedExercise, LoggedSet) r) {
+      final (e, st) = r;
+      final ex = fit.exerciseById(e.id);
+      return Semantics(
+        button: ex != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: ex == null ? null : () => showExercisePreview(context, ex),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Expanded(
+                child: Text(t.catalogName(e.id, e.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),
+              ),
+              const SizedBox(width: 12),
+              Ltr(
+                child: Text(fit.loggedSetLabel(st, id: e.id),
+                    style: AppTheme.f(13, weight: FontWeight.w700, color: gc.accent)),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return SoftCard(
+      radius: 16,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(PhosphorIconsRegular.trophy, size: 16, color: gc.accent),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(t.reportRecords.toUpperCase(),
+                style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
+          ),
+          if (records.length > shown)
+            Text('+${records.length - shown}',
+                style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary)),
+        ]),
+        const SizedBox(height: 6),
+        for (final r in records.take(shown)) row(r),
       ]),
     );
   }
@@ -1487,7 +3029,7 @@ void showAddToSessionSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: gc.bgRaised,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: sheetShape(gc),
     builder: (sheetCtx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
       child: StatefulBuilder(
@@ -1552,6 +3094,146 @@ void showAddToSessionSheet(BuildContext context) {
             ),
           );
         },
+      ),
+    ),
+  );
+}
+
+void showSwapExerciseSheet(BuildContext context, int exIdx) {
+  final gc = context.gc;
+  final from = fit.session?.exercises[exIdx];
+  if (from == null) return;
+  final search = TextEditingController();
+  final started = from.sets.any((st) => st.done);
+  showAppSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: gc.bgRaised,
+    shape: sheetShape(gc),
+    builder: (sheetCtx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
+      child: StatefulBuilder(
+        builder: (sheetCtx, setSheet) {
+          final q = search.text.trim();
+          final alts = q.isEmpty ? fit.sessionAltsFor(exIdx) : const <Exercise>[];
+          final skip = {for (final a in alts) a.id};
+          final list = q.isEmpty
+              ? fit.swapOptions(from.id).where((e) => !skip.contains(e.id)).toList()
+              : fit.trainSearchResults(q).where((e) => !fit.inSession(e.id)).toList();
+          Widget label(String text) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(text.toUpperCase(),
+                    style: AppTheme.f(11, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
+              );
+          void pick(Exercise ex) {
+            Navigator.pop(sheetCtx);
+            fit.swapSessionExercise(exIdx, ex.id);
+          }
+
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(sheetCtx).size.height * 0.82),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(titleCase(t.swapExercise),
+                            style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
+                        const SizedBox(height: 4),
+                        Text(started ? t.swapKeepsDone : t.swapHint(t.catalogName(from.id, from.name)),
+                            style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+                        const SizedBox(height: 14),
+                        SearchField(
+                          controller: search,
+                          hint: t.searchExercises,
+                          color: gc.bgRaised2,
+                          onChanged: (_) => setSheet(() {}),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+                      shrinkWrap: true,
+                      children: [
+                        if (alts.isNotEmpty) ...[
+                          label(t.altsTitle),
+                          for (final ex in alts) _swapRow(sheetCtx, gc, ex, () => pick(ex)),
+                          const SizedBox(height: 12),
+                        ],
+                        label(q.isEmpty ? t.swapSameMuscle(muscleLabel(from.primary)) : t.results),
+                        if (list.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 18),
+                            child: Text(t.noMatches,
+                                style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
+                          ),
+                        for (final ex in list) _swapRow(sheetCtx, gc, ex, () => pick(ex)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}
+
+Widget _swapRow(BuildContext sheetCtx, GymColors gc, Exercise ex, VoidCallback onTap) {
+  final away = !fit.fitsHere(ex);
+  final detail = [
+    t.equipment(ex.equipment),
+    if (fit.lastSetsFor(ex.id).isNotEmpty) t.swapDoneBefore,
+  ].join(' · ');
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Pressable(
+      scale: 0.98,
+      onTap: onTap,
+      onLongPress: () => showExercisePreview(sheetCtx, ex),
+      child: Opacity(
+        opacity: away ? 0.55 : 1,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            GestureDetector(
+              onTap: () => showExercisePreview(sheetCtx, ex),
+              child: SizedBox(width: 44, child: ExerciseMedia(ex: ex, height: 44, radius: 10)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(exerciseName(ex),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.text)),
+                  const SizedBox(height: 2),
+                  Text(detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textSecondary)),
+                ],
+              ),
+            ),
+            if (fit.favorites[ex.id] == true) ...[
+              Icon(PhosphorIconsFill.star, size: 13, color: gc.accent),
+              const SizedBox(width: 8),
+            ],
+            Icon(PhosphorIconsRegular.arrowsLeftRight, size: 15, color: gc.textSecondary),
+          ]),
+        ),
       ),
     ),
   );
@@ -1764,7 +3446,8 @@ class _ExerciseStageState extends State<_ExerciseStage> {
     final ex = fit.currentExercise;
     if (ex == null) return;
     final gc = context.gc;
-    final where = fit.inSuperset ? '${t.superset} · ${fit.sessionProgressLabel}' : fit.sessionProgressLabel;
+    final kind = fit.inJumpSet ? t.jumpSet : t.superset;
+    final where = fit.inSuperset ? '$kind · ${fit.sessionProgressLabel}' : fit.sessionProgressLabel;
     HapticFeedback.mediumImpact();
     showNotchToast(context, t.catalogName(ex.id, ex.name),
         subtitle: where,
@@ -1842,10 +3525,7 @@ void showSessionOverview(BuildContext context) {
         return Container(
           padding: sheetPad(sheet),
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.86),
-          decoration: BoxDecoration(
-            color: gc.bgRaised,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
+          decoration: sheetDecoration(gc),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1855,20 +3535,22 @@ void showSessionOverview(BuildContext context) {
               Text(titleCase(t.workoutOverview),
                   style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
               const SizedBox(height: 4),
-              Text('${t.exerciseCount(s.exercises.length)} · ${fit.elapsedLabel}',
-                  style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
-              const SizedBox(height: 16),
-              Flexible(
-                child: ReorderableListView.builder(
-                  shrinkWrap: true,
-                  buildDefaultDragHandles: false,
-                  itemCount: s.exercises.length,
-                  onReorder: fit.reorderSessionExercise,
-                  proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
-                  itemBuilder: (context, i) => _overviewRow(sheet, gc, s, i),
-                ),
+              ValueListenableBuilder<int>(
+                valueListenable: fit.clock,
+                builder: (_, _, _) => Text('${t.exerciseCount(s.exercises.length)} · ${fit.elapsedLabel}',
+                    style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 16),
+              Flexible(child: _OverviewList(sheet: sheet, session: s)),
+              const SizedBox(height: 10),
+              OptionGroup([
+                OptionItem(t.lightSession,
+                    icon: PhosphorIconsRegular.feather,
+                    detail: t.lightSessionHint,
+                    trailing: TinySwitch(on: s.deload),
+                    onTap: fit.toggleLightSession),
+              ]),
+              const SizedBox(height: 10),
               Text(t.dragToReorder,
                   textAlign: TextAlign.center,
                   style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
@@ -1878,6 +3560,47 @@ void showSessionOverview(BuildContext context) {
       },
     ),
   );
+}
+
+class _OverviewList extends StatefulWidget {
+  const _OverviewList({required this.sheet, required this.session});
+
+  final BuildContext sheet;
+  final WorkoutSession session;
+
+  @override
+  State<_OverviewList> createState() => _OverviewListState();
+}
+
+class _OverviewListState extends State<_OverviewList> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.session;
+    final gc = context.gc;
+    return ScrollFade(
+      controller: _scroll,
+      fade: 48,
+      child: ReorderableListView.builder(
+        scrollController: _scroll,
+        shrinkWrap: true,
+        buildDefaultDragHandles: false,
+        itemCount: s.exercises.length,
+        onReorder: fit.reorderSessionExercise,
+        onReorderStart: reorderPicked,
+        onReorderEnd: reorderDropped,
+        proxyDecorator: liftedRow(16),
+        itemBuilder: (context, i) => _overviewRow(widget.sheet, gc, s, i),
+      ),
+    );
+  }
 }
 
 Widget _overviewRow(BuildContext sheet, GymColors gc, WorkoutSession s, int i) {
@@ -1937,6 +3660,18 @@ Widget _overviewRow(BuildContext sheet, GymColors gc, WorkoutSession s, int i) {
                   Text(t.setsDoneOf(done, e.sets.length),
                       style: AppTheme.f(11.5,
                           weight: FontWeight.w500, color: all ? gc.sage : gc.textSecondary)),
+                  if (fit.blockOf(e) case (n: final n, of: final of) when of > 1) ...[
+                    Text(' · ', style: AppTheme.f(11.5, color: gc.textTertiary)),
+                    Semantics(
+                      label: t.routineRepeatTag(n, of),
+                      excludeSemantics: true,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(PhosphorIconsRegular.copySimple, size: 11, color: gc.accent),
+                        const SizedBox(width: 3),
+                        Text('$n/$of', style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.accent)),
+                      ]),
+                    ),
+                  ],
                   if (current) ...[
                     Text(' · ', style: AppTheme.f(11.5, color: gc.textTertiary)),
                     Text(t.nowLabel,
@@ -1950,6 +3685,25 @@ Widget _overviewRow(BuildContext sheet, GymColors gc, WorkoutSession s, int i) {
               ],
             ),
           ),
+          if (i < s.exercises.length - 1)
+            Semantics(
+              button: true,
+              toggled: e.linkedNext,
+              label: t.supersetLink,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  fit.toggleSessionLink(i);
+                  if (e.linkedNext) HapticFeedback.selectionClick();
+                },
+                child: SizedBox(
+                  width: 38,
+                  height: 44,
+                  child: Icon(e.linkedNext ? PhosphorIconsFill.link : PhosphorIconsRegular.link,
+                      size: 17, color: e.linkedNext ? gc.ember : gc.textTertiary),
+                ),
+              ),
+            ),
           ReorderableDragStartListener(
             index: i,
             child: SizedBox(
@@ -1959,67 +3713,6 @@ Widget _overviewRow(BuildContext sheet, GymColors gc, WorkoutSession s, int i) {
             ),
           ),
         ]),
-      ),
-    ),
-  );
-}
-
-void showExerciseHistorySheet(BuildContext context, String exerciseId) {
-  final gc = context.gc;
-  final history = fit.exerciseHistory(exerciseId).take(8).toList();
-  final ex = fit.exerciseById(exerciseId);
-  showAppSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (sheet) => Container(
-      padding: sheetPad(sheet),
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.8),
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: 18),
-            Text(ex == null ? '' : exerciseName(ex),
-                style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
-            const SizedBox(height: 4),
-            Text(titleCase(t.history),
-                style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
-            const SizedBox(height: 14),
-            if (history.isEmpty)
-              Text(t.noHistory, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
-            for (var i = 0; i < history.length; i++)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  border: i < history.length - 1
-                      ? Border(bottom: BorderSide(color: gc.border.withValues(alpha: 0.55)))
-                      : null,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 92,
-                      child: Text(t.shortDate(history[i].date),
-                          style: AppTheme.f(13, weight: FontWeight.w600, color: gc.text)),
-                    ),
-                    Expanded(
-                      child: Text(fit.setsSummary(history[i].ex.sets, id: history[i].ex.id),
-                          style: AppTheme.f(12.5,
-                              weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
       ),
     ),
   );
@@ -2211,4 +3904,259 @@ class _CelebrateState extends State<_Celebrate> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+Object? _extrasFor;
+
+class _TuneCard extends StatelessWidget {
+  const _TuneCard(this.targets);
+
+  final List<({String muscle, String exId})> targets;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final routine = fit.sessionRoutine;
+    if (routine == null) return const SizedBox.shrink();
+    return SoftCard(
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t.tuneTitle.toUpperCase(),
+            style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+        const SizedBox(height: 4),
+        Text(t.tuneHint,
+            style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
+        const SizedBox(height: 6),
+        for (final m in targets) _row(gc, routine, m),
+      ]),
+    );
+  }
+
+  Widget _row(GymColors gc, Routine routine, ({String muscle, String exId}) m) {
+    final vote = fit.muscleVote(m.muscle);
+    final ex = fit.exerciseById(slotExercise(m.exId));
+    final sets = fit.routineSets(routine, m.exId);
+    void pick(int v) => fit.voteMuscle(m.muscle, vote == v ? null : v);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(muscleLabel(m.muscle),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topLeft,
+          child: vote == null || ex == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(vote == 0 ? t.tuneSame : t.tuneNext(t.setCount(sets), exerciseName(ex)),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(11.5,
+                          weight: FontWeight.w600, color: vote == 0 ? gc.textSecondary : gc.sage, height: 1.3)),
+                ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: SegToggle([
+              SegOption(t.tuneLess, vote == 1, () => pick(1)),
+              SegOption(t.tuneRight, vote == 0, () => pick(0)),
+              SegOption(t.tuneMore, vote == -1, () => pick(-1)),
+            ], hPad: 16),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _ExtrasCard extends StatefulWidget {
+  const _ExtrasCard();
+
+  @override
+  State<_ExtrasCard> createState() => _ExtrasCardState();
+}
+
+class _ExtrasCardState extends State<_ExtrasCard> {
+  late final List<SessionExercise> _extras = fit.sessionExtras;
+  final Set<String> _added = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _extrasFor = fit.session;
+  }
+
+  String _summary(SessionExercise e) {
+    final working = e.sets.where((st) => st.done && st.counts).toList();
+    final done = working.isEmpty ? e.sets.where((st) => st.done).toList() : working;
+    return fit.setsSummary([for (final st in done) st.logged]);
+  }
+
+  String _name(SessionExercise e) {
+    final ex = fit.exerciseById(e.id);
+    return ex == null ? e.name : exerciseName(ex);
+  }
+
+  void _add(SessionExercise e) {
+    if (!fit.addExtraToRoutine(e.id)) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _added.add(e.id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final routine = fit.sessionRoutine;
+    if (_extras.isEmpty || routine == null) return const SizedBox.shrink();
+    return SoftCard(
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t.newInWorkout.toUpperCase(),
+            style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.brass, letterSpacing: 1.4)),
+        const SizedBox(height: 4),
+        Text(t.newInWorkoutHint(fit.routineTitle(routine)),
+            style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
+        const SizedBox(height: 8),
+        for (final e in _extras)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              if (fit.exerciseById(e.id) case final ex?)
+                SizedBox(width: 44, child: ExerciseMedia(ex: ex, height: 44, radius: 12)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_name(e),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                  const SizedBox(height: 2),
+                  Text(_summary(e),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
+                ]),
+              ),
+              const SizedBox(width: 10),
+              Pressable(
+                scale: 0.94,
+                onTap: _added.contains(e.id) ? null : () => _add(e),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _added.contains(e.id) ? gc.sageSoft : gc.bgRaised2,
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: _added.contains(e.id)
+                        ? Row(key: const ValueKey('done'), mainAxisSize: MainAxisSize.min, children: [
+                            Icon(PhosphorIconsBold.check, size: 13, color: gc.sage),
+                            const SizedBox(width: 5),
+                            Text(t.addedToRoutine, style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.sage)),
+                          ])
+                        : Row(key: const ValueKey('add'), mainAxisSize: MainAxisSize.min, children: [
+                            Icon(PhosphorIconsBold.plus, size: 13, color: gc.text),
+                            const SizedBox(width: 5),
+                            Text(t.addShort, style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text)),
+                          ]),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+void showSessionMusclesSheet(BuildContext context) {
+  showAppSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheet) => AnimatedBuilder(
+      animation: fit,
+      builder: (sheet, _) {
+        final gc = sheet.gc;
+        final m = fit.sessionMuscleSets;
+        final ids = m.planned.keys.toList()..sort((a, b) => m.planned[b]!.compareTo(m.planned[a]!));
+        String n(double v) => v == v.roundToDouble() ? '${v.round()}' : fmt((v * 10).round() / 10);
+        return Container(
+          padding: sheetPad(sheet),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.86),
+          decoration: sheetDecoration(gc),
+          child: SheetScroll(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 18),
+                Text(t.sessionMuscles, style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
+                const SizedBox(height: 4),
+                Text(t.sessionMusclesHint, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
+                const SizedBox(height: 18),
+                LayoutBuilder(
+                  builder: (context, box) => Center(
+                    child: MiniBody(sets: m.planned, done: m.done, height: box.maxWidth * kBodyAspect),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                for (final id in ids)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(t.muscle(id),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.f(13, weight: FontWeight.w600, color: gc.text)),
+                      ),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(end: ((m.done[id] ?? 0) / m.planned[id]!).clamp(0.0, 1.0)),
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, v, _) => LinearProgressIndicator(
+                              value: v,
+                              minHeight: 8,
+                              backgroundColor: gc.bgRaised2,
+                              color: heatRamp(gc, fit.heatTone)[heatLevels - 1],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 52,
+                        child: Text('${n(m.done[id] ?? 0)}/${n(m.planned[id]!)}',
+                            textAlign: TextAlign.right,
+                            style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)
+                                .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                      ),
+                    ]),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }

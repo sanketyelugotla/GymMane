@@ -1,5 +1,7 @@
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/services/voice_coach.dart';
 import 'package:gymmane/state/fit_state.dart';
 
 void _reset() {
@@ -13,6 +15,69 @@ void main() {
   tearDown(_reset);
 
   strengthTests();
+
+  group('voice', () {
+    late List<String> heard;
+    setUp(() {
+      setAppLanguage('en');
+      heard = VoiceCoach.heard = [];
+      fit.voiceCoach = true;
+    });
+    tearDown(() {
+      VoiceCoach.heard = null;
+      fit.voiceCoach = false;
+      fit.restSeconds = 90;
+      fit.startCountdown = true;
+    });
+
+    String bench() => fit.matchExerciseByName('Barbell Bench Press')!.id;
+
+    Routine routine() {
+      final id = fit.createRoutine('Voice');
+      fit.toggleRoutineExercise(id, bench());
+      fit.toggleRoutineExercise(id, fit.matchExerciseByName('Barbell Squat')!.id);
+      return fit.routines.firstWhere((r) => r.id == id);
+    }
+
+    test('says the first set when the countdown ends', () {
+      fit.startRoutine(routine());
+      expect(heard, isEmpty, reason: 'nothing over the countdown');
+      fit.endCountdown();
+      expect(heard.single, startsWith(t.voiceNext(t.catalogName(bench(), 'Barbell Bench Press'), '').split(',').first));
+    });
+
+    test('says the first set right away without a countdown', () {
+      fit.startCountdown = false;
+      fit.startRoutine(routine());
+      expect(heard, hasLength(1));
+    });
+
+    test('without rest it still says the next set', () {
+      fit.restSeconds = 0;
+      fit.startRoutine(routine());
+      fit.endCountdown();
+      heard.clear();
+      fit.toggleSet(0, 0);
+      expect(fit.session!.restEndsAt, isNull);
+      expect(heard.single, contains(t.catalogName(bench(), 'Barbell Bench Press')));
+    });
+
+    test('with rest it says the rest and the next set once', () {
+      fit.startRoutine(routine());
+      fit.endCountdown();
+      heard.clear();
+      fit.toggleSet(0, 0);
+      expect(heard, hasLength(1));
+      expect(heard.single, startsWith(t.voiceRest(fit.voiceDuration(fit.restSeconds))));
+    });
+
+    test('logging a past day stays quiet', () {
+      fit.startRoutine(routine(), on: DateTime.now().subtract(const Duration(days: 2)));
+      fit.endCountdown();
+      fit.toggleSet(0, 0);
+      expect(heard, isEmpty);
+    });
+  });
 
   test('a leg day proposes a session, not the whole catalogue', () {
     fit.startWorkout();
@@ -244,5 +309,21 @@ void strengthTests() {
     _log('a1', 'Bench', [LoggedSet(5, 62)], DateTime.now());
     expect(fit.activeStrengthId, 'a1');
     _reset();
+  });
+
+  test('la voz del entreno dice el ejercicio y la carga de la serie que toca', () {
+    setAppLanguage('es');
+    final id = fit.createRoutine('Voz');
+    fit.toggleRoutineExercise(id, 'EIeI8Vf');
+    fit.startRoutine(fit.routines.firstWhere((r) => r.id == id));
+    fit.endCountdown();
+    final ex = fit.session!.exercises.first;
+    ex.sets.first
+      ..reps = 8
+      ..weight = 60;
+    final text = fit.voiceNext()!;
+    expect(text, contains(t.catalogName(ex.id, ex.name)));
+    expect(text, contains('8 repeticiones'));
+    setAppLanguage('en');
   });
 }

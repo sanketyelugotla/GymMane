@@ -18,10 +18,13 @@ Toca los músculos que quieres entrenar, apunta tus series y mira cómo suben tu
   <img alt="License GPLv3" src="https://img.shields.io/badge/Code-GPLv3-C2410C?style=flat&logo=gnu&logoColor=white" />
   <img alt="Art CC BY-SA 4.0" src="https://img.shields.io/badge/Art-CC%20BY--SA%204.0-8A6B41?style=flat&logo=creativecommons&logoColor=white" />
   <a href="https://github.com/InlitX/GymMane/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/InlitX/GymMane?style=flat&color=D9A184&labelColor=181717&logo=github" /></a>
+  <a href="https://github.com/InlitX/GymMane/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/InlitX/GymMane/total?style=flat&color=D9A184&labelColor=181717&logo=github&label=downloads" /></a>
 </p>
 
 <p>
-  <a href="https://trendshift.io/repositories/107197?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-107197" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/107197/daily?language=Dart" alt="InlitX%2FGymMane | Trendshift" width="250" height="55"/></a>
+  <a href="https://trendshift.io/repositories/107197?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-107197" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/107197" alt="InlitX%2FGymMane | Trendshift" width="250" height="55"/></a>
+  <br/>
+  <a href="https://ko-fi.com/inlitx"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi" height="34" /></a>
 </p>
 
 <a href="https://f-droid.org/packages/com.gymmane.app/"><img alt="Get it on F-Droid" src="../badges/get-it-on-fdroid.png" height="60" /></a>
@@ -39,13 +42,14 @@ Toca los músculos que quieres entrenar, apunta tus series y mira cómo suben tu
 <br/>
 <br/>
 
-<img src="../screenshots/store/es/01-hero.jpg" width="250" alt="Levanta. Anota. Mejora." />
-<img src="../screenshots/store/es/02-train.jpg" width="250" alt="Toca el músculo y tienes la sesión" />
-<img src="../screenshots/store/es/03-rest.jpg" width="250" alt="Marca la serie y el descanso suena solo" />
+<img src="../screenshots/store/es/01-hero.jpg" width="196" alt="Levanta. Anota. Mejora." />
+<img src="../screenshots/store/es/02-train.jpg" width="196" alt="Toca el músculo y tienes la sesión" />
+<img src="../screenshots/store/es/03-rest.jpg" width="196" alt="Marca la serie y el descanso suena solo" />
+<img src="../screenshots/store/es/04-progress.jpg" width="196" alt="Progreso salido de tus propias series" />
 
-<img src="../screenshots/store/es/04-progress.jpg" width="250" alt="Progreso salido de tus propias series" />
-<img src="../screenshots/store/es/05-library.jpg" width="250" alt="+500 ejercicios con animación" />
-<img src="../screenshots/store/es/06-privacy.jpg" width="250" alt="Sin cuenta. Sin internet. Sin humo." />
+<img src="../screenshots/store/es/05-library.jpg" width="196" alt="+500 ejercicios con animación" />
+<img src="../screenshots/store/es/10-nutrition.jpg" width="196" alt="Lo que comes, de un vistazo" />
+<img src="../screenshots/store/es/06-privacy.jpg" width="196" alt="Sin cuenta. Sin internet. Sin humo." />
 
 <details>
 <summary><sub><b>Capturas sin retoques</b>, todas las pantallas sacadas del móvil</sub></summary>
@@ -90,7 +94,9 @@ Toca los músculos que quieres entrenar, apunta tus series y mira cómo suben tu
 - **Tipos de serie** (calentamiento, efectiva, drop set, al fallo) y RPE o RIR
 - **Superseries**: enlaza un ejercicio con el siguiente y sáltate el descanso
 - **Discos por lado**, calculados con el material que tienes
-- **Rutinas** que puedes agrupar, duplicar y programar, y planes ya hechos
+- **Rutinas** que puedes agrupar, duplicar y programar, varias al día si
+  quieres, y planes ya hechos
+- **Siguiente paso**: cuando un ejercicio se te queda corto, te ofrece el siguiente
 - Una **notificación en vivo** con la cuenta atrás del descanso, y una sesión
   que sobrevive a un reinicio
 
@@ -133,16 +139,26 @@ Toca los músculos que quieres entrenar, apunta tus series y mira cómo suben tu
   vuelve a importarla
 - Trae tu historial de **Hevy**, **Strong**, **Lyfta**, **FitNotes**,
   **openGym** o cualquier CSV
+- Manda un entreno a **Strava** como archivo `.fit`
 - **Rutina con IA**: exporta tu lista, pégala donde quieras e importa la
   respuesta
 - Sin cuenta, sin anuncios, sin analítica y sin **permiso de internet**
 - Fotos, vídeos y notas se quedan en el almacenamiento de la app
-- **16 idiomas**, tema claro y oscuro, kg o lb
+- **17 idiomas**, tema claro y oscuro, kg o lb
 - Bórralo todo de un toque
 
 </td>
 </tr>
 </table>
+
+## Nutrición (beta)
+
+- **Más de 500 alimentos** con foto, tus alimentos y tus platos
+- Calorías y macros frente a tu objetivo, con **objetivos aparte para los días de descanso**
+- **Agua**, **batido de proteína** y **suplementos** con aviso
+- **Planes de comida** por día de la semana, **meal prep** por lotes y resumen semanal
+- Sin escáner ni base de datos en línea: todo se queda en tu móvil
+- Viene activada. ¿No la necesitas? Apágala en **Ajustes › Beta**
 
 ## Descarga
 
@@ -153,9 +169,23 @@ sabes qué APK elegir, coge el `arm64-v8a`.
 | Plataforma | Estado |
 |---|---|
 | Android 7.0+ | Disponible |
-| Wear OS 3+ | En desarrollo |
+| Web, en tu propio servidor | Disponible, ver [SELFHOST.md](../../SELFHOST.md) |
+| Wear OS 3+ | Beta, ver [WEAR.md](../../WEAR.md) |
 | iOS 15+ | En desarrollo |
-| Escritorio | Planeado |
+
+### En tu propio servidor
+
+La app entera también funciona en el navegador desde tu propio servidor, adaptada a pantallas
+grandes, con tus datos en una carpeta de esa máquina:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/InlitX/GymMane/main/compose.yaml
+docker compose up -d
+```
+
+¿Sin Docker? Hay instaladores de una línea para Linux, macOS, Windows y Proxmox VE, una plantilla
+para Unraid y un compose para pegar en Synology, QNAP, TrueNAS, CasaOS o Portainer. Todo, también
+sincronizar con el móvil por Syncthing, está en [SELFHOST.md](../../SELFHOST.md).
 
 ## Privacidad
 
@@ -166,8 +196,9 @@ para el temporizador de descanso, su notificación y los widgets.
 ## Colaborar
 
 Los reportes de fallos, las ideas y los pull requests son bienvenidos. Para
-algo grande, abre antes una incidencia. Las traducciones son ficheros de texto
-en [lib/l10n](../../lib/l10n), y **TRANSLATING.md** explica cómo añadir una.
+algo grande, abre antes una incidencia. Para traducir, edita el `.arb` de tu
+idioma y manda un pull request; [TRANSLATING.md](../../TRANSLATING.md) lo explica.
+
 
 ```bash
 git clone https://github.com/InlitX/GymMane.git
@@ -208,11 +239,14 @@ reporte de fallo ayudan mucho. Si quieres invitarme a un café:
 
 ## Licencia
 
-El código es [GPL-3.0](../../LICENSE). El arte de los ejercicios viene de
-[Workout Guide](https://github.com/bryllim/workout-guide) de Bryl Lim, basado en
-[Everkinetic](https://github.com/everkinetic/data), y es
+El código es [GPL-3.0](../../LICENSE), con un [término adicional](../../ADDITIONAL_TERMS.md)
+de su sección 7(b): las obras basadas en GymMane deben indicar "Based on
+GymMane by InlitX". El arte de los ejercicios viene de
+[Workout Guide](https://github.com/bryllim/workout-guide) de Bryl Lim y de
+[Everkinetic](https://github.com/everkinetic/data), los dibujos en los que se basa
+Workout Guide, y es
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las fuentes usan la SIL Open
-Font License. **CREDITS.md** tiene los detalles.
+Font License. [CREDITS.md](../../CREDITS.md) tiene los detalles.
 
 ## Historial de estrellas
 

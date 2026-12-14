@@ -16,12 +16,14 @@ class HomeFolder extends StatelessWidget {
     required this.detail,
     required this.peek,
     required this.onTap,
+    this.badge,
   });
 
   final String title;
   final String detail;
   final Widget peek;
   final VoidCallback onTap;
+  final Widget? badge;
 
   static const height = 150.0;
   static const _front = 60.0;
@@ -62,18 +64,36 @@ class HomeFolder extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Row(children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(title,
+                                  maxLines: 1,
+                                  style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text)),
+                            ),
+                          ),
+                          if (badge != null) ...[const SizedBox(width: 7), badge!],
+                        ]),
+                        const Spacer(),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(title,
-                              maxLines: 1,
-                              style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text)),
-                        ),
-                        const Spacer(),
-                        Text(detail,
+                          child: Text.rich(
+                            TextSpan(children: [
+                              for (final (i, part) in detail.split('☆').indexed) ...[
+                                if (i > 0)
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Icon(PhosphorIconsRegular.star, size: 11, color: gc.textSecondary),
+                                  ),
+                                TextSpan(text: part),
+                              ],
+                            ]),
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textSecondary)),
+                        ),
                       ],
                     ),
                   ),
@@ -169,8 +189,8 @@ class _FrontPainter extends CustomPainter {
       o.top != top || o.bottom != bottom || o.edge != edge || o.shadow != shadow;
 }
 
-class _Fan extends StatelessWidget {
-  const _Fan({required this.children, required this.width, required this.height, this.spread = 1});
+class FolderFan extends StatelessWidget {
+  const FolderFan({super.key, required this.children, required this.width, required this.height, this.spread = 1});
 
   final List<Widget> children;
   final double width;
@@ -212,9 +232,9 @@ class RoutinesPeek extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final dark = gc.bg.computeLuminance() < 0.5;
-    final hues = [for (final r in fit.routines.take(3)) folderHue(r)];
+    final hues = [for (final r in fit.activeRoutines.take(3)) folderHue(r)];
     final colors = hues.isEmpty ? kFolderHues.take(3).toList() : hues;
-    return _Fan(
+    return FolderFan(
       width: 60,
       height: 50,
       children: [
@@ -267,7 +287,7 @@ class ToolsPeek extends StatelessWidget {
     final gc = context.gc;
     final dark = gc.bg.computeLuminance() < 0.5;
     final base = Color.lerp(gc.bgRaised2, Colors.white, dark ? 0.1 : 0)!;
-    return _Fan(
+    return FolderFan(
       width: 46,
       height: 50,
       spread: 1.4,
@@ -304,7 +324,7 @@ class NotesPeek extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final dark = gc.bg.computeLuminance() < 0.5;
-    return _Fan(
+    return FolderFan(
       width: 48,
       height: 48,
       children: [
@@ -362,6 +382,42 @@ class NotesPeek extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+class NutritionPeek extends StatelessWidget {
+  const NutritionPeek({super.key});
+
+  static const _items = [
+    ('assets/img/peek-yogurt.webp', -138.0, 50.0, -0.16, 1.03, 0.0),
+    ('assets/img/peek-protein.webp', -92.0, 62.0, -0.05, 0.68, 8.0),
+    ('assets/img/peek-water.webp', -48.0, 76.0, 0.06, 0.42, 12.0),
+    ('assets/img/peek-pan.webp', 4.0, 50.0, -0.1, 1.17, 2.0),
+    ('assets/img/peek-shake.webp', 56.0, 72.0, 0.08, 0.54, 6.0),
+    ('assets/img/peek-can.webp', 104.0, 62.0, -0.18, 0.71, 0.0),
+    ('assets/img/peek-choco.webp', 146.0, 56.0, 0.22, 0.84, -2.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final (asset, dx, h, turn, aspect, lift) in _items)
+            Positioned(
+              left: box.maxWidth / 2 + dx - h * aspect / 2,
+              width: h * aspect,
+              top: 38 - h * 0.55 - lift,
+              height: h,
+              child: Transform.rotate(
+                angle: turn,
+                child: Image.asset(asset, fit: BoxFit.contain, cacheHeight: (h * 3).round()),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

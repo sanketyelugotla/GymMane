@@ -4,9 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../l10n/l10n.dart';
 import '../models/workout.dart';
@@ -17,6 +15,7 @@ import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/ui_kit.dart';
+import '../services/file_share.dart';
 
 const _sample = '{ "name": "Push", "exercises": [ ... ] }';
 
@@ -24,18 +23,12 @@ Future<void> sharePlan(List<Routine> routines, {String? title}) async {
   if (routines.isEmpty) return;
   final name = title ?? fit.routineTitle(routines.first);
   try {
-    final dir = await getTemporaryDirectory();
     final slug = name
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
-    final file = File('${dir.path}/gymmane-${slug.isEmpty ? 'plan' : slug}.json');
-    await file.writeAsString(fit.exportPlanJson(routines));
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/json')],
-      text: '${fit.planSummaryText(routines)}\n\n${t.shareMessage(name)}',
-      subject: name,
-    ));
+    await shareFile('gymmane-${slug.isEmpty ? 'plan' : slug}.json', utf8Bytes(fit.exportPlanJson(routines)),
+        mime: 'application/json', text: '${fit.planSummaryText(routines)}\n\n${t.shareMessage(name)}', subject: name);
   } catch (_) {}
 }
 
@@ -110,15 +103,24 @@ class _PlanImportSheetState extends State<_PlanImportSheet> {
     _parse();
   }
 
-  void _apply() {
-    final result = fit.applyPlan(_plans, schedule: _schedule);
+  void _apply({bool copies = false}) {
+    final result = fit.applyPlan(_plans, schedule: _schedule, copies: copies);
     final gc = context.gc;
+    final changed = result.routines > 0 || result.notesAdded > 0;
     showNotchToast(
       context,
-      result.routines > 0 ? t.routinesAdded(result.routines) : t.nothingToImport,
-      subtitle: result.routines > 0 ? t.exerciseCount(result.added) : null,
-      icon: result.routines > 0 ? PhosphorIconsFill.checkCircle : PhosphorIconsFill.warningCircle,
-      accent: result.routines > 0 ? gc.sage : gc.warn,
+      result.routines > 0
+          ? t.routinesAdded(result.routines)
+          : result.notesAdded > 0
+          ? t.routineNotesAdded
+          : t.nothingToImport,
+      subtitle: result.routines > 0
+          ? t.exerciseCount(result.added)
+          : result.notesAdded > 0
+          ? t.noteCount(result.notesAdded)
+          : null,
+      icon: changed ? PhosphorIconsFill.checkCircle : PhosphorIconsFill.warningCircle,
+      accent: changed ? gc.sage : gc.warn,
     );
     Navigator.of(context).pop();
   }
@@ -130,14 +132,13 @@ class _PlanImportSheetState extends State<_PlanImportSheet> {
     final gc = context.gc;
     final preview = _plans.isEmpty ? null : fit.previewPlan(_plans);
     final hasDays = _plans.any((p) => p.days.isNotEmpty);
+    final allOwned = preview != null && preview.routines > 0 && preview.owned == preview.routines;
+    final notesOnly = allOwned && preview.hasNewNotes;
     return Container(
       padding: sheetPad(context).add(EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom)),
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SingleChildScrollView(
+      decoration: sheetDecoration(gc),
+      child: SheetScroll(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,7 +147,7 @@ class _PlanImportSheetState extends State<_PlanImportSheet> {
             const SizedBox(height: 18),
             Text(titleCase(t.importRoutines), style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
             const SizedBox(height: 6),
-            Text(t.importPasteHint,
+            Text(fit.aiOn ? t.importPasteHint : t.importPasteHintNoAi,
                 style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
             const SizedBox(height: 14),
             if (_field) ...[
@@ -176,7 +177,7 @@ class _PlanImportSheetState extends State<_PlanImportSheet> {
             if (preview != null && preview.routines > 0) ...[
               const SizedBox(height: 18),
               Text('${t.routineCount(preview.routines)} · ${t.exerciseCount(preview.added)}'.toUpperCase(),
-                  style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.3)),
+                  style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
               const SizedBox(height: 10),
               for (final p in _plans)
                 if (p.items.isNotEmpty) _planCard(gc, p),
@@ -214,8 +215,28 @@ class _PlanImportSheetState extends State<_PlanImportSheet> {
                   ),
                 ),
               ],
+              if (allOwned && !notesOnly) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  Icon(PhosphorIconsRegular.checkCircle, size: 16, color: gc.sage),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(t.importAlreadyHave,
+                        style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary, height: 1.35)),
+                  ),
+                ]),
+              ],
               const SizedBox(height: 16),
-              PrimaryButton(label: t.addToMyRoutines, onTap: _apply),
+              if (notesOnly)
+                PrimaryButton(label: t.importRoutineNotes, onTap: _apply)
+              else if (allOwned)
+                GhostButton(
+                  label: t.importAsCopy,
+                  icon: PhosphorIconsRegular.copy,
+                  onTap: () => _apply(copies: true),
+                )
+              else
+                PrimaryButton(label: t.addToMyRoutines, onTap: _apply),
             ] else if (_text.text.trim().isNotEmpty) ...[
               const SizedBox(height: 16),
               Row(children: [
@@ -293,6 +314,14 @@ class _PlanImportSheetState extends State<_PlanImportSheet> {
             ],
           ),
         ),
+        if (fit.ownsPlan(p)) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(color: gc.sageSoft, borderRadius: BorderRadius.circular(100)),
+            child: Text(t.importOwned, style: AppTheme.f(11, weight: FontWeight.w700, color: gc.sage)),
+          ),
+        ],
       ]),
     );
   }

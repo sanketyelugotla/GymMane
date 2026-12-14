@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -5,15 +8,43 @@ import 'package:intl/intl.dart';
 import 'app_localizations.dart';
 import 'catalog_es.dart';
 import 'catalog_it.dart';
+import 'catalog_pt.dart';
+import 'catalog_ru.dart';
+import 'catalog_uk.dart';
+import 'catalog_vi.dart';
 import 'catalog_zh.dart';
 
 export 'app_localizations.dart';
 
-const Map<String, Map<String, String>> _catalogNames = {'es': kExerciseNameEs, 'it': kExerciseNameIt, 'zh': kExerciseNameZh};
-const Map<String, Map<String, List<String>>> _catalogSteps = {'es': kExerciseStepsEs, 'it': kExerciseStepsIt, 'zh': kExerciseStepsZh};
+final Map<String, String> _decimalSeparators = {};
+
+String get decimalSeparator => _decimalSeparators.putIfAbsent(intlLocale, () {
+      final sep = NumberFormat.decimalPattern(intlLocale).symbols.DECIMAL_SEP;
+      return sep == '٫' ? '.' : sep;
+    });
+
+String decimalText(String s) => s.replaceFirst('.', decimalSeparator);
+
+const Set<String> kRtlLanguages = {'ar', 'fa', 'ur'};
+
+bool get isRtlLanguage => kRtlLanguages.contains(appLanguage);
+
+String ltr(String s) => isRtlLanguage ? '\u2066$s\u2069' : s;
+
+final _grouped = <String, NumberFormat>{};
+
+String groupedInt(int n) {
+  final locale = appLanguage == 'fa' || appLanguage == 'bn' ? 'en' : intlLocale;
+  return (_grouped[locale] ??= NumberFormat.decimalPattern(locale)).format(n);
+}
+
+const Map<String, Map<String, String>> _catalogNames = {'es': kExerciseNameEs, 'it': kExerciseNameIt, 'pt': kExerciseNamePt, 'ru': kExerciseNameRu, 'uk': kExerciseNameUk, 'zh': kExerciseNameZh};
+const Map<String, Map<String, List<String>>> _catalogSteps = {'es': kExerciseStepsEs, 'it': kExerciseStepsIt, 'pt': kExerciseStepsPt, 'ru': kExerciseStepsRu, 'uk': kExerciseStepsUk, 'vi': kExerciseStepsVi, 'zh': kExerciseStepsZh};
 
 String appLanguage = 'en';
 AppLocalizations t = lookupAppLocalizations(const Locale('en'));
+
+String health(String text) => !kIsWeb && Platform.isIOS ? text.replaceAll('Health Connect', 'Apple Health') : text;
 
 String _codeOf(Locale l) => l.scriptCode == null ? l.languageCode : '${l.languageCode}_${l.scriptCode}';
 
@@ -79,6 +110,12 @@ extension GymL10n on AppLocalizations {
         'cal' => toolNameCal,
         'bf' => toolNameBf,
         'plate' => toolNamePlate,
+        'rpe' => toolNameRpe,
+        'dots' => toolNameDots,
+        'wilks' => toolNameWilks,
+        'ffmi' => toolNameFfmi,
+        'protein' => toolNameProtein,
+        'water' => toolNameWater,
         _ => toolNameWarmup,
       };
 
@@ -88,6 +125,12 @@ extension GymL10n on AppLocalizations {
         'cal' => toolTitleCal,
         'bf' => toolTitleBf,
         'plate' => toolTitlePlate,
+        'rpe' => toolTitleRpe,
+        'dots' => toolTitleDots,
+        'wilks' => toolTitleWilks,
+        'ffmi' => toolTitleFfmi,
+        'protein' => toolTitleProtein,
+        'water' => toolTitleWater,
         _ => toolTitleWarmup,
       };
 
@@ -96,17 +139,24 @@ extension GymL10n on AppLocalizations {
         'cal' => toolHintCal,
         'bf' => toolHintBf,
         'plate' => toolHintPlate,
+        'protein' => toolHintProtein,
+        'water' => toolHintWater,
         _ => toolHintWarmup,
       };
 
   String templateBlurb(String id) => switch (id) {
         'fullbody' => tplFullbody,
         'ppl' => tplPpl,
+        'arnold' => tplArnold,
         'upperlower' => tplUpperlower,
         'abcd' => tplAbcd,
         'abcde' => tplAbcde,
         'stronglifts' => tplStronglifts,
         'startingstrength' => tplStartingstrength,
+        'rr' => tplRr,
+        'calis-push' => tplCalisPush,
+        'calis-pull' => tplCalisPull,
+        'calis-squat' => tplCalisSquat,
         _ => tplHome,
       };
 
@@ -116,7 +166,29 @@ extension GymL10n on AppLocalizations {
         'cal' => toolDescCal,
         'bf' => toolDescBf,
         'plate' => toolDescPlate,
+        'rpe' => toolDescRpe,
+        'dots' => toolDescDots,
+        'wilks' => toolDescWilks,
+        'ffmi' => toolDescFfmi,
+        'protein' => toolDescProtein,
+        'water' => toolDescWater,
         _ => toolDescWarmup,
+      };
+
+  String dotsLevelName(int level) => switch (level) {
+        0 => dotsLevel0,
+        1 => dotsLevel1,
+        2 => dotsLevel2,
+        3 => dotsLevel3,
+        _ => dotsLevel4,
+      };
+
+  String ffmiLevelName(int level) => switch (level) {
+        0 => ffmiLevel0,
+        1 => ffmiLevel1,
+        2 => ffmiLevel2,
+        3 => ffmiLevel3,
+        _ => ffmiLevel4,
       };
 
   String bmiCategory(String key) => switch (key) {
@@ -124,6 +196,20 @@ extension GymL10n on AppLocalizations {
         'Normal' => bmiNormal,
         'Overweight' => bmiOverweight,
         _ => bmiObese,
+      };
+
+  String activityHint(double v) => switch (v) {
+        1.2 => actSedentaryHint,
+        1.375 => actLightHint,
+        1.725 => actActiveHint,
+        _ => actModerateHint,
+      };
+
+  String activityKey(double v) => switch (v) {
+        1.2 => 'Sedentary',
+        1.375 => 'Light',
+        1.725 => 'Active',
+        _ => 'Moderate',
       };
 
   String activityName(String key) => switch (key) {
@@ -136,6 +222,7 @@ extension GymL10n on AppLocalizations {
   String muscle(String id) => switch (id) {
         'chest' => muscleChest,
         'back' => muscleBack,
+        'lowerback' => muscleLowerBack,
         'shoulders' => muscleShoulders,
         'biceps' => muscleBiceps,
         'triceps' => muscleTriceps,
@@ -171,6 +258,8 @@ extension GymL10n on AppLocalizations {
         'arm' => measureArm,
         'forearm' => measureForearm,
         'waist' => measureWaist,
+        'abdomen' => measureAbdomen,
+        'bp' => measureBp,
         'hips' => measureHips,
         'thigh' => measureThigh,
         'calf' => measureCalf,
@@ -197,7 +286,16 @@ extension GymL10n on AppLocalizations {
         'Band' => equipBand,
         'Kettlebell' => equipKettlebell,
         'Rings' => equipRings,
-        _ => equipOther,
+        'Other' => equipOther,
+        _ => id.isEmpty ? equipOther : id,
+      };
+
+  String exerciseKind(String id) => switch (id) {
+        'calisthenics' => kindCalisthenics,
+        'cardio' => kindCardio,
+        'stretch' => kindStretch,
+        'sport' => kindSport,
+        _ => kindStrength,
       };
 
   String difficulty(String id) => switch (id) {
@@ -209,6 +307,8 @@ extension GymL10n on AppLocalizations {
   String weekday(int w) =>
       _capitalize(_dates(DateFormat.EEEE).format(DateTime(2024, 1, w)));
 
+  String weekdayInline(int w) => _dates(DateFormat.EEEE).format(DateTime(2024, 1, w));
+
   String weekdayShort(int w) =>
       _capitalize(_dates(DateFormat.E).format(DateTime(2024, 1, w)));
 
@@ -217,6 +317,11 @@ extension GymL10n on AppLocalizations {
 
   String monthInitial(int m) =>
       _dates((l) => DateFormat('', l)).dateSymbols.NARROWMONTHS[m - 1];
+
+  String monthShort(int m) =>
+      _capitalize(_dates(DateFormat.MMM).format(DateTime(2024, m)).replaceAll('.', ''));
+
+  String monthInline(int m) => _dates(DateFormat.MMMM).format(DateTime(2024, m));
 
   String monthName(int m) =>
       _capitalize(_dates(DateFormat.MMMM).format(DateTime(2024, m)));
@@ -229,7 +334,11 @@ extension GymL10n on AppLocalizations {
 
   String shortDate(DateTime d) => _dates(DateFormat.MMMd).format(d);
 
+  String clockTime(DateTime d) => _dates(DateFormat.Hm).format(d);
+
   String shortDateYear(DateTime d) => _dates(DateFormat.yMMMd).format(d);
+
+  String shortMonthYear(DateTime d) => _dates(DateFormat.yMMM).format(d);
 
   String catalogName(String id, String fallback) => _catalogNames[appLanguage]?[id] ?? fallback;
 

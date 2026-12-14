@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
+import 'package:gymmane/catalog/program_templates.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/screens/places_screen.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -83,6 +84,19 @@ void main() {
     expect(fit.activePlaceId, id, reason: 'el sitio es un modo, no un filtro de la lista');
   });
 
+  test('a program template swaps what the place cannot do for something it can', () {
+    fit.resetAllData();
+    final id = fit.addPlace('Casa', equipment: {'Dumbbell'});
+    fit.setActivePlace(id);
+    fit.applyTemplate(kProgramTemplates.firstWhere((x) => x.id == 'stronglifts'));
+    final used = {for (final r in fit.routines) ...r.exerciseIds};
+    expect(used, isNotEmpty);
+    for (final ex in used.map(fit.exerciseById)) {
+      expect(fit.fitsHere(ex!) || fit.alternativesHere(ex, 1).isEmpty, true, reason: ex.name);
+    }
+    expect(used.map(fit.exerciseById).any((e) => e!.equipment == 'Barbell'), false);
+  });
+
   test('the workout picker only suggests what the place can do', () {
     final id = fit.addPlace('Parque', equipment: {'Bodyweight'});
     fit.setActivePlace(id);
@@ -124,6 +138,29 @@ void main() {
     expect(fit.places, isEmpty);
     expect(fit.activePlaceId, '');
     expect(fit.exercisesFiltered.length, fit.allExercises.length);
+  });
+
+  test('the dumbbells you own steer the weights of dumbbell work here, and only here', () {
+    final id = fit.addPlace('Casa', equipment: {'Dumbbell', 'Barbell'});
+    for (final kg in [12.5, 5.0, 10.0, 7.5]) {
+      fit.toggleDumbbell(id, kg);
+    }
+    fit.toggleDumbbell(id, 7.5);
+    expect(fit.places.single.dumbbells, [5.0, 10.0, 12.5]);
+    final curl = fit.allExercises.firstWhere((e) => e.equipment == 'Dumbbell' && !fit.isAssisted(e.id)).id;
+    final bar = fit.allExercises.firstWhere((e) => e.equipment == 'Barbell').id;
+    expect(fit.stackFor(curl), isNull, reason: 'sin estar en el sitio no manda');
+    fit.setActivePlace(id);
+    expect(fit.stackFor(curl), [5.0, 10.0, 12.5]);
+    expect(fit.ownStackFor(curl), isNull);
+    expect(fit.stackFor(bar), isNull);
+    expect(fit.snapToStack(curl, 10, dir: 1), 12.5);
+    fit.persistNow();
+    fit.places.clear();
+    fit.loadFromStore();
+    expect(fit.places.single.dumbbells, [5.0, 10.0, 12.5]);
+    fit.clearDumbbells(id);
+    expect(fit.stackFor(curl), isNull);
   });
 
   test('an exercise you cannot do here offers what you can', () {
@@ -178,6 +215,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(t.placeAll), findsOneWidget);
+    await tester.ensureVisible(find.text('Casa'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Casa'));
     await tester.pumpAndSettle();
     expect(fit.activePlace?.name, 'Casa');

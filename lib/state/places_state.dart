@@ -100,6 +100,40 @@ mixin PlacesState on FitCore, LibraryState {
   @override
   double? get placeBarKg => activePlace?.bar;
 
+  @override
+  List<double>? dumbbellStockFor(String id) {
+    final owned = activePlace?.dumbbells;
+    if (owned == null || owned.isEmpty || exerciseById(id)?.equipment != 'Dumbbell' || isAssisted(id)) return null;
+    return owned;
+  }
+
+  List<double> get dumbbellSizes => isLb
+      ? const [5, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100]
+      : const [1, 2, 2.5, 3, 4, 5, 6, 7, 7.5, 8, 9, 10, 12, 12.5, 14, 15, 16, 17.5, 18, 20, 22, 22.5, 24, 25, 26,
+          27.5, 28, 30, 32, 32.5, 34, 35, 36, 37.5, 40, 42.5, 45, 47.5, 50];
+
+  bool ownsDumbbell(GymPlace place, double kg) => place.dumbbells.any((v) => (v - kg).abs() < 0.05);
+
+  void toggleDumbbell(String placeId, double kg) {
+    final i = places.indexWhere((p) => p.id == placeId);
+    if (i < 0 || kg <= 0) return;
+    final list = [...places[i].dumbbells];
+    final at = list.indexWhere((v) => (v - kg).abs() < 0.05);
+    at >= 0 ? list.removeAt(at) : list.add(_round3(kg));
+    list.sort();
+    places[i] = places[i].copyWith(dumbbells: list);
+    _persist();
+    notifyListeners();
+  }
+
+  void clearDumbbells(String placeId) {
+    final i = places.indexWhere((p) => p.id == placeId);
+    if (i < 0) return;
+    places[i] = places[i].copyWith(dumbbells: const []);
+    _persist();
+    notifyListeners();
+  }
+
   void setPlatePairs(String placeId, double kg, int pairs) {
     final i = places.indexWhere((p) => p.id == placeId);
     if (i < 0) return;
@@ -153,6 +187,75 @@ mixin PlacesState on FitCore, LibraryState {
 
   bool exNoGearOnly = false;
   bool exMineOnly = false;
+  bool exInRoutinesOnly = false;
+
+  bool get hasRoutineExercises => routines.any((r) => r.exerciseIds.isNotEmpty);
+
+  List<String> exPins = [];
+
+  bool isFilterPinned(String key) => exPins.contains(key);
+
+  void togglePinFilter(String key) {
+    if (!exPins.remove(key)) exPins.add(key);
+    _persist();
+    notifyListeners();
+  }
+
+  bool filterOn(String key) {
+    final (kind, value) = _splitFilter(key);
+    return switch (kind) {
+      'kind' => exKindFilter == value,
+      'nogear' => exNoGearOnly,
+      'equip' => exEquipmentFilter == value,
+      'level' => exDifficultyFilter == value,
+      'mine' => exMineOnly,
+      'routines' => exInRoutinesOnly,
+      'archived' => exArchivedOnly,
+      'place' => activePlaceId == value,
+      _ => false,
+    };
+  }
+
+  void toggleFilter(String key) {
+    final (kind, value) = _splitFilter(key);
+    switch (kind) {
+      case 'kind':
+        setKindFilter(value);
+      case 'nogear':
+        toggleNoGearFilter();
+      case 'equip':
+        setEquipmentFilter(value);
+      case 'level':
+        setDifficultyFilter(value);
+      case 'mine':
+        toggleMineFilter();
+      case 'routines':
+        toggleInRoutinesFilter();
+      case 'archived':
+        toggleArchivedFilter();
+      case 'place':
+        setActivePlace(value);
+    }
+  }
+
+  bool filterAvailable(String key) {
+    final (kind, value) = _splitFilter(key);
+    return switch (kind) {
+      'mine' => customExercises.isNotEmpty || exMineOnly,
+      'routines' => hasRoutineExercises || exInRoutinesOnly,
+      'archived' => archived.isNotEmpty || exArchivedOnly,
+      'place' => places.any((p) => p.id == value),
+      'kind' || 'nogear' || 'equip' || 'level' => true,
+      _ => false,
+    };
+  }
+
+  List<String> get shownPins => [for (final k in exPins) if (filterAvailable(k)) k];
+
+  static (String, String) _splitFilter(String key) {
+    final i = key.indexOf(':');
+    return i < 0 ? (key, '') : (key.substring(0, i), key.substring(i + 1));
+  }
 
   void toggleNoGearFilter() {
     exNoGearOnly = !exNoGearOnly;
@@ -165,6 +268,11 @@ mixin PlacesState on FitCore, LibraryState {
     notifyListeners();
   }
 
+  void toggleInRoutinesFilter() {
+    exInRoutinesOnly = !exInRoutinesOnly;
+    notifyListeners();
+  }
+
   @override
   void setEquipmentFilter(String e) {
     exNoGearOnly = false;
@@ -172,16 +280,25 @@ mixin PlacesState on FitCore, LibraryState {
   }
 
   @override
-  List<Exercise> exercisesMatching(String query) => super
-      .exercisesMatching(query)
-      .where((ex) =>
-          (!exNoGearOnly || isNoKit(ex)) && (!exMineOnly || isCustom(ex.id)) && fitsHere(ex))
-      .toList();
+  List<Exercise> exercisesMatching(String query) {
+    final inRoutines = exInRoutinesOnly
+        ? {for (final r in routines) for (final s in r.exerciseIds) slotExercise(s)}
+        : const <String>{};
+    return super
+        .exercisesMatching(query)
+        .where((ex) =>
+            (!exNoGearOnly || isNoKit(ex)) &&
+            (!exMineOnly || isCustom(ex.id)) &&
+            (!exInRoutinesOnly || inRoutines.contains(ex.id)) &&
+            fitsHere(ex))
+        .toList();
+  }
 
   @override
   void clearExFilters() {
     exNoGearOnly = false;
     exMineOnly = false;
+    exInRoutinesOnly = false;
     super.clearExFilters();
   }
 

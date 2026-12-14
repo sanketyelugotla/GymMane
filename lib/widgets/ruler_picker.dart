@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'dialogs.dart';
@@ -60,7 +61,10 @@ class _RulerPickerState extends State<RulerPicker> {
     final wanted = _indexOf(widget.value);
     if (wanted != _index && _scroll.hasClients && !_scroll.position.isScrollingNotifier.value) {
       _index = wanted;
-      _scroll.animateTo(wanted * _gap, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+      _quiet = true;
+      _scroll
+          .animateTo(wanted * _gap, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic)
+          .whenComplete(() => _quiet = false);
     }
   }
 
@@ -70,7 +74,11 @@ class _RulerPickerState extends State<RulerPicker> {
     super.dispose();
   }
 
+  bool _quiet = false;
+
   bool _onScroll(ScrollNotification n) {
+    if (n is ScrollStartNotification && n.dragDetails != null) _quiet = false;
+    if (_quiet) return false;
     if (n is ScrollUpdateNotification || n is ScrollEndNotification) {
       final i = (_scroll.offset / _gap).round().clamp(0, _count - 1);
       if (i != _index) {
@@ -88,7 +96,7 @@ class _RulerPickerState extends State<RulerPicker> {
     final vertical = widget.axis == Axis.vertical;
     return LayoutBuilder(builder: (context, box) {
       final side = (vertical ? widget.height : box.maxWidth) / 2 - _gap / 2;
-      return SizedBox(
+      return Ltr(child: SizedBox(
         height: widget.height,
         child: Stack(
           alignment: vertical ? Alignment.centerRight : Alignment.topCenter,
@@ -135,7 +143,7 @@ class _RulerPickerState extends State<RulerPicker> {
             ),
           ],
         ),
-      );
+      ));
     });
   }
 
@@ -241,6 +249,16 @@ class _SnapPhysics extends ScrollPhysics {
 
 const rulerCleared = double.nan;
 
+class RulerUnit {
+  const RulerUnit(this.label, {required this.max, required this.step, required this.toBase, required this.fromBase});
+
+  final String label;
+  final double max;
+  final double step;
+  final double Function(double) toBase;
+  final double Function(double) fromBase;
+}
+
 Future<double?> askRuler(
   BuildContext context, {
   required String title,
@@ -255,17 +273,65 @@ Future<double?> askRuler(
   bool vertical = false,
   String? hint,
   String? clearLabel,
-}) {
+  bool typedDecimals = false,
+  bool typeFirst = false,
+  List<RulerUnit> units = const [],
+  ValueChanged<String>? onUnit,
+}) async {
+  final startUnit = unit;
+  var picked = units.indexWhere((u) => u.label == unit);
+  if (picked >= 0) {
+    max = units[picked].max;
+    step = units[picked].step;
+  }
+  final typedIsDecimal = typedDecimals || step != step.roundToDouble();
+  double fit2(double typed) => (typed.clamp(min, max) * 100).round() / 100;
   var current = value.clamp(min, max).toDouble();
-  final decimals = step == step.roundToDouble() ? 0 : (step < 0.1 || step * 10 != (step * 10).roundToDouble() ? 2 : 1);
-  String show(double v) => format != null ? format(v) : v.toStringAsFixed(decimals);
+  var decimals = step == step.roundToDouble() ? 0 : (step < 0.1 || step * 10 != (step * 10).roundToDouble() ? 2 : 1);
+  void switchTo(int i) {
+    final base = units[picked].toBase(current);
+    picked = i;
+    unit = units[i].label;
+    max = units[i].max;
+    step = units[i].step;
+    decimals = step == step.roundToDouble() ? 0 : (step < 0.1 || step * 10 != (step * 10).roundToDouble() ? 2 : 1);
+    current = ((units[i].fromBase(base) / step).round() * step).clamp(min, max).toDouble();
+  }
+  double done(double v) {
+    if (unit != startUnit) onUnit?.call(unit);
+    return v;
+  }
+  String show(double v) {
+    if (format != null) return format(v);
+    final exact = (v * 100).round() / 100;
+    final onGrid = ((exact / step).round() * step - exact).abs() < 0.001;
+    if (onGrid) return decimalText(exact.toStringAsFixed(decimals));
+    var text = exact.toStringAsFixed(2);
+    if (text.endsWith('0')) text = text.substring(0, text.length - 1);
+    return decimalText(text);
+  }
+  if (typeFirst && fit.typeNumbers) {
+    final typed = await askNumberOr(context,
+        title: title,
+        initial: show(current),
+        decimal: typedIsDecimal,
+        switchIcon: PhosphorIconsRegular.ruler,
+        switchLabel: t.useRuler);
+    if (!typed.switched) {
+      final v = typed.value;
+      return v == null ? null : fit2(v);
+    }
+    fit.setTypeNumbers(false);
+    if (!context.mounted) return null;
+  }
+  if (!context.mounted) return null;
   return showAppSheet<double>(
     context: context,
     isScrollControlled: true,
     builder: (sheet) => StatefulBuilder(
       builder: (sheet, setSheet) {
         final gc = sheet.gc;
-        final reading = Row(
+        final reading = Ltr(child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
@@ -276,8 +342,9 @@ Future<double?> askRuler(
               Text(unit, style: AppTheme.f(18, weight: FontWeight.w700, color: gc.textSecondary)),
             ],
           ],
-        );
+        ));
         final ruler = RulerPicker(
+          key: ValueKey(unit),
           value: current,
           min: min,
           max: max,
@@ -290,10 +357,7 @@ Future<double?> askRuler(
         );
         return Container(
           padding: sheetPad(sheet),
-          decoration: BoxDecoration(
-            color: gc.bgRaised,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
+          decoration: sheetDecoration(gc),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,19 +366,32 @@ Future<double?> askRuler(
               const SizedBox(height: 14),
               Row(children: [
                 Expanded(
-                  child: Text(titleCase(title),
+                  child: Text(titleCase(unit == startUnit ? title : title.replaceAll(startUnit.toUpperCase(), unit.toUpperCase())),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary)),
                 ),
+                if (picked >= 0) ...[
+                  const SizedBox(width: 8),
+                  Ltr(child: SegToggle([
+                    for (final (i, u) in units.indexed)
+                      SegOption(u.label, i == picked, () {
+                        if (i == picked) return;
+                        HapticFeedback.selectionClick();
+                        setSheet(() => switchTo(i));
+                      }),
+                  ], hPad: 12, vPad: 6)),
+                ],
                 Semantics(
                   button: true,
                   label: title,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () async {
-                      final typed = await askNumber(sheet,
-                          title: title, initial: show(current), decimal: step != step.roundToDouble());
-                      if (typed == null) return;
-                      setSheet(() => current = ((typed.clamp(min, max) / step).round() * step).toDouble());
+                      final typed = await askNumber(sheet, title: title, initial: show(current), decimal: typedIsDecimal);
+                      if (typed == null || !sheet.mounted) return;
+                      if (typeFirst) fit.setTypeNumbers(true);
+                      Navigator.of(sheet).pop(done(fit2(typed)));
                     },
                     child: Padding(
                       padding: const EdgeInsets.all(8),
@@ -341,7 +418,7 @@ Future<double?> askRuler(
                     style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
               ],
               const SizedBox(height: 18),
-              PrimaryButton(label: t.set, onTap: () => Navigator.of(sheet).pop(current)),
+              PrimaryButton(label: t.set, onTap: () => Navigator.of(sheet).pop(done(current))),
               if (clearLabel != null)
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,

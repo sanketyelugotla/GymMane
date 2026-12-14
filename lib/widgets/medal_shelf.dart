@@ -16,18 +16,27 @@ class MedalShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final order = [
-      ...AwardId.values.where(fit.hasAward),
-      ...AwardId.values.where((a) => !fit.hasAward(a)),
-    ];
+    final order = fit.profileMedals;
+    warmMedalSpins(order);
     return SizedBox(
       height: size + 32,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: order.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (_, i) => _slot(context, order[i]),
-      ),
+      child: LayoutBuilder(builder: (context, box) {
+        final wide = order.length * (size + 12) + (order.length - 1) * 12;
+        if (wide <= box.maxWidth) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [for (final id in order) _slot(context, id)],
+          );
+        }
+        return ListView.separated(
+          key: const PageStorageKey('h-medal_shelf-32'),
+          scrollDirection: Axis.horizontal,
+          itemCount: order.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (_, i) => _slot(context, order[i]),
+        );
+      }),
     );
   }
 
@@ -36,6 +45,7 @@ class MedalShelf extends StatelessWidget {
     final fresh = fit.unseenAwards.contains(id);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => prepareMedalSpin(id),
       onTap: () => showMedalSheet(context, id),
       child: Semantics(
         button: true,
@@ -67,13 +77,15 @@ class MedalShelf extends StatelessWidget {
               ),
               if (won) ...[
                 const SizedBox(height: 7),
-                Text(
-                  awardName(id),
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(9.5,
-                      weight: FontWeight.w600, color: context.gc.textSecondary, height: 1.15),
+                Flexible(
+                  child: Text(
+                    awardName(id),
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(9.5,
+                        weight: FontWeight.w600, color: context.gc.textSecondary, height: 1.15),
+                  ),
                 ),
               ],
             ],
@@ -85,6 +97,7 @@ class MedalShelf extends StatelessWidget {
 }
 
 Future<void> showMedalSheet(BuildContext context, AwardId id) {
+  prepareMedalSpin(id);
   fit.markAwardsSeen();
   return showAppSheet<void>(
     context: context,
@@ -106,10 +119,7 @@ class _MedalSheet extends StatelessWidget {
 
     return Container(
       padding: sheetPad(context),
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      decoration: sheetDecoration(gc),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -165,4 +175,4 @@ class _MedalSheet extends StatelessWidget {
 }
 
 String medalShort(int v) =>
-    v >= 1000 ? '${(v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1)}k' : '$v';
+    v >= 1000 ? '${decimalText((v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1))}k' : '$v';

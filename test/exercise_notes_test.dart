@@ -74,7 +74,7 @@ void main() {
     expect(find.text(t.noteNoneForExercise), findsOneWidget);
   });
 
-  testWidgets('the notes button opens the journal of that exercise', (tester) async {
+  testWidgets('the notes button opens the list of that exercise', (tester) async {
     addNotes(10);
     await tester.pumpWidget(_host(ExerciseDetailScreen.new));
 
@@ -83,7 +83,7 @@ void main() {
     await tapVisible(tester, find.text(titleCase(t.notes)));
     expect(fit.route, 'notes');
     expect(fit.noteScope, exId);
-    expect(fit.notesAllView, isFalse);
+    expect(fit.notesAllView, isTrue);
   });
 
   testWidgets('the journal scoped to one exercise leaves the rest out', (tester) async {
@@ -163,5 +163,44 @@ void main() {
     expect(fit.notesFor(exId), isEmpty);
     fit.noteScope = '';
     expect(fit.notesInScope, hasLength(1));
+  });
+
+  test('una carpeta agrupa sus notas y al borrarla las notas se quedan', () {
+    fit.noteFolders.clear();
+    final a = fit.addNoteFolder('Técnica', 1);
+    final b = fit.addNoteFolder('Lesiones', 2);
+    expect(a, isNot(b));
+    fit.saveNote(exerciseId: '', date: DateTime.now(), kind: NoteKind.note, text: 'Codos pegados', folder: a);
+    fit.saveNote(exerciseId: '', date: DateTime.now(), kind: NoteKind.pain, text: 'Rodilla');
+    expect(fit.notesInFolder(a).map((n) => n.text), ['Codos pegados']);
+    fit.openNoteFolder(a);
+    expect(fit.notesInScope, hasLength(1));
+    fit.backFromNotes();
+    expect(fit.noteFolderScope, '');
+    fit.deleteNoteFolder(a);
+    expect(fit.noteFolders.map((f) => f.id), [b]);
+    expect(fit.notes, hasLength(2));
+    expect(fit.notes.every((n) => n.folder.isEmpty), isTrue);
+  });
+
+  test('note links survive JSON and reject bad addresses', () {
+    final note = GymNote(
+      id: 'n1',
+      exerciseId: '',
+      date: DateTime(2026, 11, 9),
+      kind: NoteKind.note,
+      text: 'Programa',
+      createdAt: DateTime(2026, 11, 9),
+      links: const [NoteLink(name: 'Vídeo', url: 'https://example.com/a?b=1')],
+    );
+    final back = GymNote.fromJson(note.toJson());
+    expect(back.links.single.name, 'Vídeo');
+    expect(back.links.single.url, 'https://example.com/a?b=1');
+    expect(GymNote.fromJson({...note.toJson()}..remove('l')).links, isEmpty);
+    expect(NoteLink.parse('example.com/x')?.toString(), 'https://example.com/x');
+    expect(NoteLink.parse('javascript:alert(1)'), isNull);
+    expect(NoteLink.parse('ftp://example.com'), isNull);
+    expect(NoteLink.parse('hola mundo'), isNull);
+    expect(NoteLink.parse('  '), isNull);
   });
 }

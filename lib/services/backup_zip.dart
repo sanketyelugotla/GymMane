@@ -3,12 +3,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:sync/sync.dart';
 
 import '../models/exercise.dart';
+import '../models/nutrition.dart';
 import '../models/note.dart';
 import '../models/progress_shot.dart';
 import '../state/fit_state.dart';
 import 'alarm_store.dart';
+import 'local_store.dart';
 import 'media_store.dart';
 
 const String kBackupJsonEntry = 'gymmane.json';
@@ -17,12 +20,14 @@ const String _videosDir = 'media/videos';
 const String _notesDir = 'media/notes';
 const String _timelineDir = 'timeline';
 const String _momentsDir = 'moments';
+const String _foodsDir = 'foods';
+const String _passesDir = 'passes';
 const String _alarmDir = 'alarm';
 
 bool looksLikeZip(Uint8List b) =>
     b.length > 4 && b[0] == 0x50 && b[1] == 0x4B && (b[2] == 0x03 || b[2] == 0x05 || b[2] == 0x07);
 
-Future<Uint8List> buildBackupZip() async {
+Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   final data = fit.toJson();
   final archive = Archive();
   final used = <String>{};
@@ -81,6 +86,32 @@ Future<Uint8List> buildBackupZip() async {
   }
   data['momentMedia'] = momentMedia;
 
+  final foodMedia = <String, String>{};
+  for (final (photo, label) in [
+    for (final f in fit.foods) (f.photo, f.name),
+    for (final s in fit.supplements) (s.photo, s.name),
+    for (final r in fit.recipes) (r.photo, r.name),
+  ]) {
+    if (photo.isEmpty || isAssetPhoto(photo) || foodMedia.containsKey(photo)) continue;
+    final bytes = await MediaStore.readBytes(photo);
+    if (bytes == null || bytes.isEmpty) continue;
+    final name = _uniqueName(used, slugify(label), MediaStore.extOf(photo));
+    archive.addFile(ArchiveFile.noCompress('$_foodsDir/$name', bytes.length, bytes));
+    foodMedia[photo] = '$_foodsDir/$name';
+  }
+  data['foodMedia'] = foodMedia;
+
+  final passMedia = <String, String>{};
+  for (final pass in fit.gymPasses) {
+    if (!pass.photo || passMedia.containsKey(pass.code)) continue;
+    final bytes = await MediaStore.readBytes(pass.code);
+    if (bytes == null || bytes.isEmpty) continue;
+    final name = _uniqueName(used, slugify(pass.name), MediaStore.extOf(pass.code));
+    archive.addFile(ArchiveFile.noCompress('$_passesDir/$name', bytes.length, bytes));
+    passMedia[pass.code] = '$_passesDir/$name';
+  }
+  data['passMedia'] = passMedia;
+
   final alarm = fit.alarmSound;
   final alarmPath = alarm == null ? null : AlarmStore.pathFor(alarm);
   if (alarm != null && alarmPath != null) {
@@ -91,8 +122,24 @@ Future<Uint8List> buildBackupZip() async {
   }
 
   archive.addFile(
-      ArchiveFile.string(kBackupJsonEntry, const JsonEncoder.withIndent('  ').convert(data)));
+      ArchiveFile.string(kBackupJsonEntry, const JsonEncoder.withIndent('  ').convert(Store.finite(data))));
+  if (ledger != null) archive.addFile(ArchiveFile.string(syncLedgerEntry, jsonEncode(ledger)));
   return ZipEncoder().encodeBytes(archive);
+}
+
+bool isValidBackupZip(Uint8List zipBytes) {
+  try {
+    final archive = ZipDecoder().decodeBytes(zipBytes);
+    final jsonFile = _findJson(archive);
+    if (jsonFile == null) return false;
+    if (jsonDecode(utf8.decode(jsonFile.readBytes() ?? const [])) is! Map<String, dynamic>) return false;
+    for (final f in archive.files) {
+      if (f.isFile && f.readBytes() == null) return false;
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 Future<bool> restoreBackupZip(Uint8List zipBytes) async {
@@ -114,7 +161,7 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
     return false;
   }
 
-  await MediaStore.clearAll();
+  final previous = MediaStore.names();
   final wanted = <String, String>{};
   ((data['media'] as Map?) ?? {}).forEach((k, v) {
     if (k is String && v is String && v.isNotEmpty) wanted[k] = v;
@@ -163,18 +210,61 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
     if (base != null) restoredMoments[e.key] = base;
   }
 
+  final wantedFoods = <String, String>{};
+  ((data['foodMedia'] as Map?) ?? {}).forEach((k, v) {
+    if (k is String && v is String && v.isNotEmpty) wantedFoods[k] = v;
+  });
+  final restoredFoods = <String, String>{};
+  for (final e in wantedFoods.entries) {
+    final bytes = archive.findFile(e.value)?.readBytes();
+    if (bytes == null) continue;
+    final base = await MediaStore.saveBytes('food', MediaStore.extOf(e.value), bytes);
+    if (base != null) restoredFoods[e.key] = base;
+  }
+
+  final wantedPasses = <String, String>{};
+  ((data['passMedia'] as Map?) ?? {}).forEach((k, v) {
+    if (k is String && v is String && v.isNotEmpty) wantedPasses[k] = v;
+  });
+  final restoredPasses = <String, String>{};
+  for (final e in wantedPasses.entries) {
+    final bytes = archive.findFile(e.value)?.readBytes();
+    if (bytes == null) continue;
+    final base = await MediaStore.saveBytes('pass', MediaStore.extOf(e.value), bytes);
+    if (base != null) restoredPasses[e.key] = base;
+  }
+
+  final ok = fit.tryApplyBackup(data,
+      restoredMedia: restored,
+      restoredNoteMedia: restoredNotes,
+      restoredShots: restoredShots,
+      restoredMoments: restoredMoments,
+      restoredFoods: restoredFoods,
+      restoredPasses: restoredPasses);
+  final added = {
+    ...restored.values,
+    ...restoredNotes.values,
+    ...restoredShots.values,
+    ...restoredMoments.values,
+    ...restoredFoods.values,
+    ...restoredPasses.values,
+  };
+  if (!ok) {
+    for (final name in added) {
+      await MediaStore.delete(name);
+    }
+    return false;
+  }
+  for (final name in previous) {
+    if (!added.contains(name)) await MediaStore.delete(name);
+  }
+
   final alarmName = data['alarmSound'] as String?;
   String? alarmBase;
   if (alarmName != null && alarmName.isNotEmpty) {
     final bytes = archive.findFile('$_alarmDir/$alarmName')?.readBytes();
     if (bytes != null) alarmBase = await AlarmStore.saveBytes(alarmName, bytes);
   }
-
-  fit.applyBackup(data,
-      restoredMedia: restored,
-      restoredNoteMedia: restoredNotes,
-      restoredShots: restoredShots,
-      restoredMoments: restoredMoments);
   if (alarmBase != null) {
     fit.setAlarmSound(alarmBase, (data['alarmSoundName'] as String?) ?? alarmBase);
   } else {
@@ -182,6 +272,116 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
   }
   return true;
 }
+
+Map<String, dynamic> localSyncState() => jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+
+Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, SyncLedger? ledger}) async {
+  final Archive archive;
+  final Map<String, dynamic> incoming;
+  SyncLedger? theirs;
+  try {
+    archive = ZipDecoder().decodeBytes(zipBytes);
+    final jsonFile = _findJson(archive);
+    if (jsonFile == null) return null;
+    final decoded = jsonDecode(utf8.decode(jsonFile.readBytes() ?? const []));
+    if (decoded is! Map<String, dynamic>) return null;
+    incoming = decoded;
+    final stamps = archive.findFile(syncLedgerEntry)?.readBytes();
+    if (ledger != null && stamps != null) theirs = SyncLedger.fromJson(jsonDecode(utf8.decode(stamps)));
+  } catch (_) {
+    return null;
+  }
+  fit.persistNow();
+  final local = localSyncState();
+  final before = _stateKey(local);
+  ledger?.observe(local, DateTime.now().millisecondsSinceEpoch);
+
+  final localEx = (local['media'] as Map?) ?? const {};
+  final exPaths = <String, String>{};
+  for (final e in ((incoming['media'] as Map?) ?? const {}).entries) {
+    final id = e.key;
+    final path = e.value;
+    if (id is! String || path is! String || localEx.containsKey(id)) continue;
+    if (archive.findFile(path) == null) continue;
+    exPaths[id] = path;
+  }
+  incoming['media'] = Map<String, dynamic>.of(exPaths);
+
+  final files = <String, String>{};
+  for (final g in mediaGroups) {
+    final map = incoming[g];
+    if (map is! Map) continue;
+    map.forEach((k, v) {
+      if (k is String && v is String && v.isNotEmpty) files[k] = v;
+    });
+  }
+
+  final merge = mergeTracked(local, incoming, incomingNewer: incomingNewer, mine: ledger, theirs: theirs);
+  var merged = merge.state;
+  final media = Map<String, dynamic>.of((merged['media'] as Map?)?.cast<String, dynamic>() ?? const {});
+  final pending = {
+    for (final e in media.entries)
+      if (exPaths[e.key] != null && e.value == exPaths[e.key]) e.key: e.value as String,
+  };
+  if (sameState(local, merged) && pending.isEmpty) {
+    ledger?.adopt(merge, syncRecords(local));
+    return false;
+  }
+
+  final have = MediaStore.names();
+  final added = <String>[];
+  Future<void> undo() async {
+    for (final name in added) {
+      await MediaStore.delete(name);
+    }
+  }
+
+  for (final e in pending.entries) {
+    final bytes = archive.findFile(e.value)?.readBytes();
+    final base = bytes == null ? null : await MediaStore.saveBytes(e.key, MediaStore.extOf(e.value), bytes);
+    if (base == null) {
+      media.remove(e.key);
+      continue;
+    }
+    media[e.key] = base;
+    added.add(base);
+  }
+  merged['media'] = media;
+
+  final used = stringsIn(merged);
+  final renames = <String, String>{};
+  for (final e in files.entries) {
+    if (have.contains(e.key) || !used.contains(e.key)) continue;
+    final bytes = archive.findFile(e.value)?.readBytes();
+    if (bytes == null) continue;
+    final same = await MediaStore.saveNamed(e.key, bytes);
+    if (same != null) {
+      added.add(same);
+      continue;
+    }
+    final base = await MediaStore.saveBytes('sync', MediaStore.extOf(e.value), bytes);
+    if (base == null) continue;
+    renames[e.key] = base;
+    added.add(base);
+  }
+  merged = renameStrings(merged, renames) as Map<String, dynamic>;
+
+  if (_stateKey(localSyncState()) != before) {
+    await undo();
+    return null;
+  }
+  if (!fit.tryApplyBackup(merged)) {
+    await undo();
+    return null;
+  }
+  ledger?.adopt(merge, syncRecords(localSyncState()));
+  return true;
+}
+
+String _stateKey(Map<String, dynamic> state) => jsonEncode({
+      for (final e in state.entries)
+        if (!syncLocalOnly(e.key)) e.key: e.value,
+    });
 
 ArchiveFile? _findJson(Archive a) {
   ArchiveFile? fallback;

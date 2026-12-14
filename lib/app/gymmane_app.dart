@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -5,7 +7,9 @@ import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/keyboard_guard.dart';
 import 'app_shell.dart';
+import 'desktop.dart';
 
 class GymManeApp extends StatefulWidget {
   const GymManeApp({super.key});
@@ -17,52 +21,54 @@ class GymManeApp extends StatefulWidget {
 }
 
 class _GymManeAppState extends State<GymManeApp> {
-  // MaterialApp only cares about theme and locale; every other fit change
-  // (timers, sets, scroll state) is handled below it by AppShell.
-  ThemeMode _mode = fit.themeMode;
-  Locale _locale = fit.locale;
+  var _look = (fit.themeMode, fit.locale, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
 
   @override
   void initState() {
     super.initState();
-    fit.addListener(_onFit);
+    fit.addListener(_watch);
   }
 
   @override
   void dispose() {
-    fit.removeListener(_onFit);
+    fit.removeListener(_watch);
     super.dispose();
   }
 
-  void _onFit() {
-    if (fit.themeMode == _mode && fit.locale == _locale) return;
-    setState(() {
-      _mode = fit.themeMode;
-      _locale = fit.locale;
-    });
+  void _watch() {
+    final look = (fit.themeMode, fit.locale, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
+    if (look != _look) setState(() => _look = look);
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'GymMane',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: _mode,
-      locale: _locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (context, child) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: GymManeApp.maxTextScale,
-        child: _ButtonNavScrim(child: child!),
-      ),
-      home: const AppShell(),
+        title: 'GymMane',
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: kIsWeb ? const _WebScroll() : null,
+        theme: AppTheme.light,
+        darkTheme: _look.$3 ? AppTheme.amoled : AppTheme.dark,
+        themeMode: _look.$1,
+        locale: _look.$2,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          final system = media.textScaler.clamp(maxScaleFactor: GymManeApp.maxTextScale).scale(100) / 100;
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(system * fit.textFactor),
+              disableAnimations: media.disableAnimations || fit.calmMotion,
+            ),
+            child: kIsWeb ? _WebFrame(child: child!) : KeyboardGuard(child: _ButtonNavScrim(child: child!)),
+          );
+        },
+        home: const AppShell(),
     );
   }
 }
@@ -88,6 +94,45 @@ class _ButtonNavScrim extends StatelessWidget {
             child: IgnorePointer(child: ColoredBox(color: context.gc.bg)),
           ),
       ],
+    );
+  }
+}
+
+class _WebScroll extends MaterialScrollBehavior {
+  const _WebScroll();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
+
+class _WebFrame extends StatelessWidget {
+  const _WebFrame({required this.child});
+
+  final Widget child;
+
+  static const _column = 640.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final size = media.size;
+    if (size.width <= _column + 40 || DesktopScope.wideFor(size.width)) return child;
+    return ColoredBox(
+      color: context.gc.bg,
+      child: Center(
+        child: SizedBox(
+          width: _column,
+          child: MediaQuery(
+            data: media.copyWith(size: Size(_column, size.height)),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 }

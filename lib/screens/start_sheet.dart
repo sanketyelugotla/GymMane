@@ -32,7 +32,7 @@ class StartSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final planned = fit.routinesOn(day ?? DateTime.now()).where((r) => r.exerciseIds.isNotEmpty).toList();
+    final planned = fit.routinesOn(day ?? todayDate()).where((r) => r.exerciseIds.isNotEmpty).toList();
     final others = [
       for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
       ...fit.routinesInGroup(''),
@@ -40,11 +40,7 @@ class StartSheet extends StatelessWidget {
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.82),
       padding: sheetPad(context),
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        border: Border.all(color: gc.border),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      decoration: sheetDecoration(gc),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,7 +50,7 @@ class StartSheet extends StatelessWidget {
           Text(day == null ? t.startTitle : t.logTitle,
               style: AppTheme.f(21, weight: FontWeight.w700, color: gc.text)),
           const SizedBox(height: 4),
-          Text(t.longDate(day ?? DateTime.now()),
+          Text(t.longDate(day ?? todayDate()),
               style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
           if (day != null) ...[
             const SizedBox(height: 12),
@@ -90,8 +86,8 @@ class StartSheet extends StatelessWidget {
                       context,
                       gc,
                       PhosphorIconsRegular.calendarDots,
-                      titleCase(t.setDay(t.weekday(DateTime.now().weekday))),
-                      () => pickRoutineForDay(rootContext, DateTime.now().weekday),
+                      titleCase(t.setDay(t.weekday(todayDate().weekday))),
+                      () => pickRoutineForDay(rootContext, todayDate().weekday, todayDate()),
                     ),
                   ],
                 ],
@@ -103,10 +99,15 @@ class StartSheet extends StatelessWidget {
     );
   }
 
+  String _detail(Routine r) {
+    final ago = fit.daysSinceDone(r.id);
+    return [t.exerciseCount(r.exerciseIds.length), if (ago != null) t.lastDoneAgo(ago)].join(' · ');
+  }
+
   Widget _label(GymColors gc, String text) => Padding(
         padding: const EdgeInsets.only(left: 4, bottom: 8),
         child: Text(text.toUpperCase(),
-            style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.2)),
+            style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
       );
 
   Widget _plannedCard(BuildContext context, GymColors gc, Routine r) {
@@ -126,14 +127,16 @@ class StartSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(day == null ? t.todaysRoutine : t.plannedRoutine,
-                    style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.brass, letterSpacing: 1.2)),
+                    style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.brass, letterSpacing: 1.4)),
                 const SizedBox(height: 6),
                 Text(fit.routineTitle(r),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(18, weight: FontWeight.w700, color: gc.text)),
                 const SizedBox(height: 2),
-                Text(t.exerciseCount(r.exerciseIds.length),
+                Text(_detail(r),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
               ],
             ),
@@ -167,7 +170,9 @@ class StartSheet extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text)),
                 const SizedBox(height: 2),
-                Text(t.exerciseCount(r.exerciseIds.length),
+                Text(_detail(r),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
               ],
             ),

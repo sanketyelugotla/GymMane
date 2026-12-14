@@ -2,13 +2,17 @@ part of 'fit_state.dart';
 
 String fmt(num n) {
   if (n == n.round()) return n.round().toString();
-  return n.toString();
+  return decimalText(n.toString());
 }
 
 double _round1(double n) => (n * 10).round() / 10;
+double _roundWeight(double n) {
+  final quarter = (n * 4).round() / 4;
+  return (n - quarter).abs() < 0.005 ? quarter : _round1(n);
+}
 double _round3(double n) => (n * 1000).round() / 1000;
 double _roundTo(double n, double step) => (n / step).round() * step;
-DateTime _dayKey(DateTime d) => DateTime(d.year, d.month, d.day);
+DateTime _dayKey(DateTime d) => dayOf(d);
 
 DateTime shiftDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
@@ -30,7 +34,17 @@ int heatLevel(double v) {
 }
 
 abstract class FitCore extends ChangeNotifier {
+  static const liveStaleAfter = Duration(hours: 6);
+
   Map<String, dynamic> toJson();
+
+  void healthSave(LoggedSession s) {}
+
+  void healthForget(LoggedSession s) {}
+
+  void afterSave() {}
+
+  Future<void> stepsAllowed() async {}
 
   String route = 'home';
   final List<String> _routeStack = [];
@@ -41,21 +55,33 @@ abstract class FitCore extends ChangeNotifier {
   final List<LoggedSession> sessions = [];
   final List<BodyweightEntry> bodyweight = [];
   final List<GymNote> notes = [];
+  final List<NoteFolder> noteFolders = [];
   final List<BodyMeasure> measures = [];
   final List<ProgressEntry> shots = [];
   final Set<String> checkins = {};
+  final Map<String, String> daysOff = {};
   final List<Routine> routines = [];
   final Map<int, String> weeklyPlan = {};
   final Map<int, List<String>> planExtras = {};
   bool multiPlan = false;
+  bool rotation = false;
+  final List<String> rotationIds = [];
+  String rotationNextId = '';
+  DateTime? rotationRestDay;
+  final Map<String, List<String>> planMoves = {};
   final List<Exercise> customExercises = [];
   final List<GymPlace> places = [];
 
   final Map<String, String> exerciseMedia = {};
 
   final Map<String, int> exerciseRest = {};
+  final Map<String, String> exerciseUnits = {};
+  final Map<String, String> exerciseDistance = {};
 
   final Map<String, double> progressStep = {};
+  final Map<String, int> holdStep = {};
+
+  final Map<String, ProgressRule> progressRules = {};
 
   final Set<String> autoWarmup = {};
 
@@ -63,17 +89,88 @@ abstract class FitCore extends ChangeNotifier {
 
   final Set<String> repsOnlyOff = {};
 
+  final Set<String> eachSide = {};
+
+  final Set<String> eachSideOff = {};
+  final Set<String> keepCounting = {};
+  final Set<String> pairOn = pairedDumbbells;
+  final Set<String> assistedOn = {};
+  final Set<String> assistedOff = {};
+  final Set<String> bodyOn = {};
+  final Set<String> bodyOff = {};
+  final Map<String, int> bodyShare = {};
+
   final Set<String> noSuggest = {};
 
   final Set<String> archived = {};
 
+  final Set<String> levelStay = {};
+
+  final Map<String, int> levelSeen = {};
+
+  final Map<String, List<int>> levelShown = {};
+
+  final Map<String, ({double target, DateTime? due})> exerciseGoals = {};
+
+  final Map<String, int> muscleGoals = {};
+
+  int muscleGoalAll = 12;
+  int recoverySpeed = 1;
+  int routeStyle = 0;
+  int? routeColor;
+
   final Map<String, Map<int, int>> videoMarks = {};
+
+  final Map<String, double> exerciseBar = {};
+  final Map<String, List<double>> weightStacks = {};
+
+  List<double>? stackFor(String id) {
+    final s = weightStacks[id];
+    return s == null || s.isEmpty ? dumbbellStockFor(id) : s;
+  }
+
+  List<double>? dumbbellStockFor(String id) => null;
+
+  List<double>? ownStackFor(String id) {
+    final s = weightStacks[id];
+    return s == null || s.isEmpty ? null : s;
+  }
+
+  double snapToStack(String id, double kg, {int dir = 0}) {
+    final s = stackFor(id);
+    if (s == null) return kg;
+    if (dir > 0) {
+      for (final v in s) {
+        if (v > kg + 0.001) return v;
+      }
+      return s.last;
+    }
+    if (dir < 0) {
+      for (final v in s.reversed) {
+        if (v < kg - 0.001) return v;
+      }
+      return s.first;
+    }
+    var best = s.first;
+    for (final v in s) {
+      if ((v - kg).abs() < (best - kg).abs()) best = v;
+    }
+    return best;
+  }
+
+  double floorToStack(String id, double kg) {
+    final s = stackFor(id);
+    if (s == null) return kg;
+    var out = s.first;
+    for (final v in s) {
+      if (v <= kg + 0.001) out = v;
+    }
+    return out;
+  }
 
   final Map<String, String> modeOverride = {};
 
-  // Per-exercise kg/lb override for gyms that mix plate sets; the app-wide
-  // `units` is the fallback. Stored weights are always kg.
-  final Map<String, String> exerciseUnits = {};
+  final Map<String, List<String>> secondaryOverride = {};
   VoidCallback? onWidgetsShouldUpdate;
 
   void refreshWidgets() => _refreshWidgets();
@@ -86,28 +183,110 @@ abstract class FitCore extends ChangeNotifier {
 
   void syncTrainReminder() {}
 
+  bool get rotating => false;
+
+  bool hasPlanOn(DateTime day) => false;
+
   Map<double, int>? get plateStockKg => null;
 
   double? get placeBarKg => null;
 
   String units = 'kg';
+  String lengthUnits = '';
+  double stepKg = 2.5;
+  double stepLb = 5;
   int weekStartDay = DateTime.monday;
   bool _loading = false;
   Timer? _saveDebounce;
 
   void refreshAwards({bool silent = false}) {}
 
+  void _dayMoved(DateTime was) {}
+
+  int _dataRev = 0;
+  final Map<Object, (Object?, Object?)> _memo = {};
+
+  bool countsForMuscles(String id) => true;
+
+  T _remember<T>(Object key, T Function() build, [Object? extra]) {
+    final stamp = (
+      _dataRev,
+      sessions.length,
+      sessions.isEmpty ? 0 : identityHashCode(sessions.first),
+      sessions.isEmpty ? 0 : identityHashCode(sessions.last),
+      checkins.length,
+      daysOff.length,
+      dayCutoffHour,
+      extra,
+    );
+    final hit = _memo[key];
+    if (hit != null && hit.$1 == stamp) return hit.$2 as T;
+    final value = build();
+    _memo[key] = (stamp, value);
+    return value;
+  }
+
+  Map<DateTime, List<LoggedSession>> get _sessionDays => _remember('sessionDays', () {
+        final out = <DateTime, List<LoggedSession>>{};
+        for (final s in sessions) {
+          (out[_dayKey(s.day)] ??= []).add(s);
+        }
+        return out;
+      });
+
+  List<LoggedSession> _sessionsOnDay(DateTime day) => _sessionDays[_dayKey(day)] ?? const [];
+
   void _persist() {
+    _dataRev++;
     if (_loading) return;
     _saveDebounce?.cancel();
     _saveDebounce = Timer(const Duration(milliseconds: 400), persistNow);
   }
 
   void persistNow() {
+    _dataRev++;
     _saveDebounce?.cancel();
     _saveDebounce = null;
     if (_loading) return;
-    Store.instance.save(toJson());
+    _storing = {};
+    try {
+      final data = toJson();
+      Store.instance.save(data, raw: _storing!);
+    } finally {
+      _storing = null;
+    }
+    afterSave();
+  }
+
+  Map<String, String>? _storing;
+  final _sessionText = Expando<(List<Object?>, String)>();
+  final _itemText = Expando<String>();
+
+  Object _stored<T extends Object>(String tag, List<T> items, Map<String, dynamic> Function(T) json,
+      {List<Object?> Function(T)? parts}) {
+    final raw = _storing;
+    if (raw == null) return [for (final i in items) json(i)];
+    final out = StringBuffer('[');
+    for (var i = 0; i < items.length; i++) {
+      if (i > 0) out.write(',');
+      out.write(parts == null ? _textOf(items[i], json) : _textByParts(items[i], json, parts));
+    }
+    out.write(']');
+    raw[tag] = out.toString();
+    return Store.rawMark(tag);
+  }
+
+  String _textOf<T extends Object>(T item, Map<String, dynamic> Function(T) json) =>
+      _itemText[item] ??= Store.encode(json(item));
+
+  String _textByParts<T extends Object>(
+      T item, Map<String, dynamic> Function(T) json, List<Object?> Function(T) parts) {
+    final now = parts(item);
+    final hit = _sessionText[item];
+    if (hit != null && listEquals(hit.$1, now)) return hit.$2;
+    final text = Store.encode(json(item));
+    _sessionText[item] = (now, text);
+    return text;
   }
 
   void goHome() => _setRoute('home', reset: true);
@@ -162,6 +341,14 @@ abstract class FitCore extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _lengthFrom(Object? raw) => raw == 'cm' || raw == 'in' ? raw as String : '';
+
+  void setLengthUnits(String u) {
+    lengthUnits = _lengthFrom(u);
+    _persist();
+    notifyListeners();
+  }
+
   static const _lbPerKg = 2.20462;
   bool get isLb => units == 'lb';
 
@@ -169,48 +356,54 @@ abstract class FitCore extends ChangeNotifier {
 
   double fromDisplayWeight(double shown) => isLb ? shown / _lbPerKg : shown;
 
-  String weightLabel(double kg) => '${fmt(_round1(toDisplayWeight(kg)))} $units';
+  String weightLabel(double kg) => '${fmt(_roundWeight(toDisplayWeight(kg)))} $units';
 
-  String weightValue(double kg) => fmt(_round1(toDisplayWeight(kg)));
+  String weightValue(double kg) => fmt(_roundWeight(toDisplayWeight(kg)));
 
-  double get weightStep => isLb ? 5 : 2.5;
+  double get weightStep => isLb ? stepLb : stepKg;
 
-  String unitsFor(String exerciseId) => exerciseUnits[exerciseId] ?? units;
+  double get rulerStep => isLb ? (stepLb == 2.5 ? 0.5 : 1) : (stepKg == 1.25 ? 0.25 : 0.5);
+  double get plateStep => isLb ? 5 : 2.5;
 
-  bool hasOwnUnits(String exerciseId) => exerciseUnits.containsKey(exerciseId);
+  String unitsFor(String id) => exerciseUnits[id] ?? units;
 
-  bool isLbFor(String exerciseId) => unitsFor(exerciseId) == 'lb';
+  bool isLbFor(String id) => unitsFor(id) == 'lb';
 
-  double toDisplayWeightFor(String exerciseId, double kg) => isLbFor(exerciseId) ? kg * _lbPerKg : kg;
+  double toShownFor(String id, double kg) => isLbFor(id) ? kg * _lbPerKg : kg;
 
-  double fromDisplayWeightFor(String exerciseId, double shown) =>
-      isLbFor(exerciseId) ? shown / _lbPerKg : shown;
+  double fromShownFor(String id, double shown) => isLbFor(id) ? shown / _lbPerKg : shown;
 
-  String weightValueFor(String exerciseId, double kg) => fmt(_round1(toDisplayWeightFor(exerciseId, kg)));
+  String weightValueFor(String id, double kg) => fmt(_roundWeight(toShownFor(id, kg)));
 
-  String weightLabelFor(String exerciseId, double kg) =>
-      '${weightValueFor(exerciseId, kg)} ${unitsFor(exerciseId)}';
+  double weightStepFor(String id) => isLbFor(id) ? stepLb : stepKg;
 
-  double weightStepFor(String exerciseId) => isLbFor(exerciseId) ? 5 : 2.5;
+  double rulerStepFor(String id) => rulerStepIn(isLbFor(id));
 
-  void setExerciseUnits(String exerciseId, String? u) {
-    if (u == null || u == units) {
-      exerciseUnits.remove(exerciseId);
-    } else if (u == 'kg' || u == 'lb') {
-      exerciseUnits[exerciseId] = u;
-    } else {
-      return;
-    }
+  double rulerStepIn(bool lb) => lb ? (stepLb == 2.5 ? 0.5 : 1) : (stepKg == 1.25 ? 0.25 : 0.5);
+
+  double kgToLb(double kg) => kg * _lbPerKg;
+
+  double lbToKg(double lb) => lb / _lbPerKg;
+
+  void setExerciseUnits(String id, String unit) {
+    unit == units ? exerciseUnits.remove(id) : exerciseUnits[id] = unit;
     _persist();
     notifyListeners();
   }
 
-  void toggleExerciseUnits(String exerciseId) =>
-      setExerciseUnits(exerciseId, isLbFor(exerciseId) ? 'kg' : 'lb');
+  String weightLabelFor(String id, double kg) => '${weightValueFor(id, kg)} ${unitsFor(id)}';
 
+  double plateStepFor(String id) => isLbFor(id) ? 5 : 2.5;
+
+  bool hasOwnUnits(String id) => exerciseUnits.containsKey(id);
+
+  void toggleExerciseUnits(String id) => setExerciseUnits(id, isLbFor(id) ? 'kg' : 'lb');
   String get volumeUnit => isLb ? 'k lb' : 't';
 
-  String volumeValue(double kg) => fmt(_round1(toDisplayWeight(kg) / 1000));
+  String volumeValue(double kg) {
+    final v = _round1(toDisplayWeight(kg) / 1000);
+    return v >= 1000 ? groupedInt(v.round()) : fmt(v);
+  }
 
   String volumeLabel(double kg) => '${volumeValue(kg)} $volumeUnit';
 
@@ -227,6 +420,24 @@ abstract class FitCore extends ChangeNotifier {
   String distanceLabel(double km) => '${distanceValue(km)} $distanceUnit';
 
   double get distanceStep => 0.1;
+
+  String distanceUnitFor(String id) => exerciseDistance[id] ?? distanceUnit;
+
+  bool isMiFor(String id) => distanceUnitFor(id) == 'mi';
+
+  double toDisplayKmFor(String id, double km) => isMiFor(id) ? km / _kmPerMile : km;
+
+  double fromDisplayKmFor(String id, double shown) => isMiFor(id) ? shown * _kmPerMile : shown;
+
+  String distanceValueFor(String id, double km) => fmt((toDisplayKmFor(id, km) * 100).round() / 100);
+
+  String distanceLabelFor(String id, double km) => '${distanceValueFor(id, km)} ${distanceUnitFor(id)}';
+
+  void setExerciseDistance(String id, String unit) {
+    unit == distanceUnit ? exerciseDistance.remove(id) : exerciseDistance[id] = unit;
+    _persist();
+    notifyListeners();
+  }
 }
 
 String durationLabel(int sec) {

@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'body_map.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
@@ -20,11 +23,15 @@ const kFolderHues = [
 Color folderHue(Routine r) =>
     kFolderHues[(r.color >= 0 ? r.color : r.id.codeUnits.fold<int>(0, (a, c) => a + c)) % kFolderHues.length];
 
+double routineFolderHeight(BuildContext context) =>
+    math.max(196, 16 + 50 + 46 + 22 + MediaQuery.textScalerOf(context).scale(16) * 1.15 * 2 + 36);
+
 class RoutineFolder extends StatelessWidget {
-  const RoutineFolder({super.key, required this.routine, required this.onMenu});
+  const RoutineFolder({super.key, required this.routine, required this.onMenu, this.lastDone = false});
 
   final Routine routine;
   final VoidCallback onMenu;
+  final bool lastDone;
 
   static const _tab = 16.0;
 
@@ -38,12 +45,13 @@ class RoutineFolder extends StatelessWidget {
     final back = Color.lerp(hue, Colors.black, dark ? 0.42 : 0.18)!;
     final front = Color.lerp(gc.bgRaised2, hue, dark ? 0.14 : 0.3)!;
     final ink = Color.lerp(hue, Colors.black, 0.35)!;
+    final ago = lastDone ? fit.daysSinceDone(r.id) : null;
 
     return Pressable(
       onTap: () => fit.openRoutine(r.id),
       scale: 0.975,
       child: SizedBox(
-        height: 196,
+        height: routineFolderHeight(context),
         child: Stack(
           children: [
             Positioned(
@@ -132,7 +140,7 @@ class RoutineFolder extends StatelessWidget {
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
                                 child: Padding(
-                                  padding: const EdgeInsets.only(left: 4),
+                                  padding: const EdgeInsetsDirectional.only(start: 4),
                                   child: Icon(PhosphorIconsBold.caretRight, size: 13, color: gc.textSecondary),
                                 ),
                               ),
@@ -159,12 +167,24 @@ class RoutineFolder extends StatelessWidget {
                       ],
                     ),
                     const Spacer(),
-                    Text(
-                      [if (r.group.isNotEmpty) r.group, t.exerciseCount(n)].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary),
-                    ),
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Expanded(
+                        child: Text(
+                          [
+                            if (r.group.isNotEmpty && ago == null) r.group,
+                            t.exerciseCount(n),
+                            if (ago != null) t.lastDoneAgo(ago),
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary),
+                        ),
+                      ),
+                      if (n > 0 && fit.showMiniBody) ...[
+                        const SizedBox(width: 6),
+                        MiniBody(sets: fit.routineMuscleSets(r), height: 32),
+                      ],
+                    ]),
                   ],
                 ),
               ),
@@ -181,8 +201,12 @@ class RoutineFolder extends StatelessWidget {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(n > 0 ? PhosphorIconsFill.play : PhosphorIconsBold.plus, size: 12, color: gc.textSecondary),
                     const SizedBox(width: 7),
-                    Text(n > 0 ? titleCase(t.startWorkout) : t.addExercises,
-                        style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.textSecondary)),
+                    Flexible(
+                      child: Text(n > 0 ? titleCase(t.startWorkout) : t.addExercises,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.textSecondary)),
+                    ),
                   ]),
                 ),
               ),

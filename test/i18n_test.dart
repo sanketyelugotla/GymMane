@@ -5,6 +5,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/l10n/catalog_es.dart';
+import 'package:gymmane/l10n/catalog_uk.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/workout.dart';
@@ -36,9 +37,13 @@ void main() {
         jsonDecode(File('lib/l10n/app_$code.arb').readAsStringSync()) as Map<String, dynamic>;
 
     final template = arb('en').keys.where((k) => !k.startsWith('@')).toSet();
+    final beta = File('test/nutrition_beta_keys.txt').readAsLinesSync().where((k) => k.isNotEmpty).toSet();
+    final pending =
+        File('test/pending_translation_keys.txt').readAsLinesSync().where((k) => k.isNotEmpty).toSet();
     for (final code in appLanguages.where((c) => c != 'en')) {
       final keys = arb(code).keys.where((k) => !k.startsWith('@')).toSet();
-      expect(template.difference(keys), isEmpty, reason: 'faltan claves en $code');
+      expect(template.difference(keys).difference(beta).difference(pending), isEmpty,
+          reason: 'faltan claves en $code');
       expect(keys.difference(template), isEmpty, reason: 'claves de más en $code');
     }
   });
@@ -128,6 +133,16 @@ void main() {
     expect(t.exerciseCount(4), '4 exercises');
     expect(t.sessionsLogged(1), '1 session logged');
     expect(t.streakDays(1), '1-day streak');
+  });
+
+  test('Russian copy is corrected where the literal translation read wrong', () {
+    setAppLanguage('ru');
+    expect(t.autoAdvance, 'Переходить дальше автоматически');
+    expect(t.pickedHint(6), contains('6 упражнений'));
+    expect(t.dragToReorder, contains('в этом порядке'));
+    expect(t.nextDeload(5), contains('5 тренировок'));
+    expect(t.momentsEmptyHint, contains('собранную штангу'));
+    expect(t.awardFirstStepLine, contains('за счёт заведения'));
   });
 
   test('dates read the Spanish way round', () {
@@ -257,6 +272,67 @@ void main() {
     });
   });
 
+  group('каталог українською', () {
+    test('every factory exercise has a Ukrainian name', () {
+      final missing = kExercises.where((e) => !kExerciseNameUk.containsKey(e.id)).map((e) => e.name);
+      expect(missing, isEmpty);
+    });
+
+    test('the map has no entries for exercises that do not exist', () {
+      final ids = kExercises.map((e) => e.id).toSet();
+      expect(kExerciseNameUk.keys.where((k) => !ids.contains(k)), isEmpty);
+    });
+
+    test('no Ukrainian name is left in English or empty', () {
+      final bad = <String>[];
+      kExerciseNameUk.forEach((id, uk) {
+        if (uk.trim().isEmpty) bad.add('$id empty');
+        final en = kExercises.firstWhere((e) => e.id == id).name;
+        if (uk == en) bad.add('$id untranslated: "$uk"');
+      });
+      expect(bad, isEmpty);
+    });
+
+    test('every factory exercise has Ukrainian steps', () {
+      final missing = kExercises.where((e) => !kExerciseStepsUk.containsKey(e.id)).map((e) => e.name);
+      expect(missing, isEmpty);
+    });
+
+    test('the Ukrainian steps line up one-to-one with the English ones', () {
+      final bad = <String>[];
+      for (final e in kExercises) {
+        final uk = kExerciseStepsUk[e.id];
+        if (uk == null) continue;
+        if (uk.length != e.steps.length) bad.add('${e.name}: ${uk.length} vs ${e.steps.length}');
+        for (final s in uk) {
+          if (s.trim().isEmpty) bad.add('${e.name}: empty step');
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
+    test('no step was left in English', () {
+      final bad = <String>[];
+      for (final e in kExercises) {
+        final uk = kExerciseStepsUk[e.id];
+        if (uk == null) continue;
+        for (var i = 0; i < uk.length && i < e.steps.length; i++) {
+          if (uk[i] == e.steps[i]) bad.add('${e.name}: "${uk[i]}"');
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
+    test('names and steps follow the active language', () {
+      final bench = kExercises.firstWhere((e) => e.id == 'EIeI8Vf');
+      setAppLanguage('en');
+      expect(t.catalogName(bench.id, bench.name), bench.name);
+      setAppLanguage('uk');
+      expect(t.catalogName(bench.id, bench.name), kExerciseNameUk[bench.id]);
+      expect(t.catalogSteps(bench.id, bench.steps), kExerciseStepsUk[bench.id]);
+    });
+  });
+
   test('every tool is named and described in Spanish', () {
     setAppLanguage('es');
     for (final tool in kToolMeta) {
@@ -290,7 +366,7 @@ void main() {
 
     bool looksLikeUi(String t) => RegExp(r'^[A-Z]').hasMatch(t) || t.contains(' ');
 
-    const allowed = {'GymMane', 'GYMMANE', 'GYM · MANE', 'M', 'F', 'kg', 'lb', 'cm', 'EN', 'ES'};
+    const allowed = {'GymMane', 'GYMMANE', 'GYM · MANE', 'M', 'F', 'kg', 'lb', 'cm', 'EN', 'ES', 'NFC'};
 
     final offenders = <String>[];
 

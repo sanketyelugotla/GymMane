@@ -1,15 +1,58 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/state/fit_state.dart';
 
 void main() {
   test('every tool in the menu has a screen behind it', () {
     expect(kToolMeta.map((t) => t.id).toSet(),
-        {'rm', 'bmi', 'cal', 'bf', 'plate', 'warmup'});
+        {'rm', 'bmi', 'cal', 'bf', 'ffmi', 'plate', 'warmup', 'rpe', 'dots', 'wilks', 'protein', 'water'});
     for (final t in kToolMeta) {
       expect(t.name.trim(), isNotEmpty);
       expect(t.desc.trim(), isNotEmpty);
     }
+  });
+
+  group('Wilks', () {
+    test('80 kg man, 420 kg total → 286.7', () {
+      fit.dotsSex = 'male';
+      fit.dotsBody = 80;
+      fit.dotsSquat = 160;
+      fit.dotsBench = 100;
+      fit.dotsDeadlift = 160;
+      expect(fit.wilksScore, closeTo(286.7, 0.05));
+    });
+
+    test('60 kg woman, 300 kg total → 334.5', () {
+      fit.dotsSex = 'female';
+      fit.dotsBody = 60;
+      fit.dotsSquat = 110;
+      fit.dotsBench = 60;
+      fit.dotsDeadlift = 130;
+      expect(fit.wilksScore, closeTo(334.5, 0.05));
+    });
+  });
+
+  group('FFMI', () {
+    test('175 cm, 75 kg, 15 % → 21.1 above average', () {
+      fit.ffmiSex = 'male';
+      fit.ffmiHeight = 175;
+      fit.ffmiWeight = 75;
+      fit.ffmiBf = 15;
+      expect(fit.ffmiLean, closeTo(63.75, 0.01));
+      expect(fit.ffmiScore, closeTo(21.1, 0.05));
+      expect(fit.ffmiLevel, 2);
+    });
+
+    test('the same number ranks higher for a woman', () {
+      fit.ffmiHeight = 165;
+      fit.ffmiWeight = 60;
+      fit.ffmiBf = 22;
+      fit.ffmiSex = 'female';
+      final woman = fit.ffmiLevel;
+      fit.ffmiSex = 'male';
+      expect(woman, greaterThan(fit.ffmiLevel));
+    });
   });
 
   group('1RM (Epley)', () {
@@ -91,6 +134,22 @@ void main() {
   });
 
   group('Body fat (US Navy)', () {
+    test('se rellena con las últimas medidas: abdomen en hombres, cintura y cadera en mujeres (#410)', () {
+      fit.resetAllData();
+      fit.addMeasure('neck', 39);
+      fit.addMeasure('abdomen', 91);
+      fit.addMeasure('waist', 72);
+      fit.addMeasure('hips', 99);
+      expect(fit.allMeasureKeys, contains('abdomen'));
+      fit.bfSex = 'male';
+      fit.selectTool('bf');
+      expect(fit.bfNeck, 39);
+      expect(fit.bfWaist, 91);
+      fit.setBfSex('female');
+      expect(fit.bfWaist, 72);
+      expect(fit.bfHip, 99);
+    });
+
     test('male 175 cm, neck 38, waist 84 → 16.2%', () {
       fit.bfSex = 'male';
       fit.bfHeight = 175;
@@ -170,5 +229,39 @@ void main() {
     expect(fit.calHeight, fit.profile.heightCm);
     expect(fit.bmiWeight, fit.profile.weightKg);
     fit.updateProfile(sex: 'male');
+  });
+
+  test('protein and water follow weight, goal and training', () {
+    fit.protWeight = 80;
+    fit.setProtGoal('hold');
+    expect((fit.protLow, fit.protHigh), (110, 145));
+    fit.setProtGoal('lose');
+    expect((fit.protLow, fit.protHigh), (145, 175));
+    fit.waterWeight = 80;
+    fit.waterMinutes = 0;
+    expect(fit.waterLiters, 2.8);
+    fit.bumpWaterMinutes(60);
+    expect(fit.waterLiters, 3.5);
+  });
+  test('the activity level is suggested from the last four weeks of workouts', () {
+    fit.sessions.clear();
+    expect(fit.suggestedActivity, isNull);
+    final now = DateTime.now();
+    void log(int n) {
+      fit.sessions.clear();
+      for (var i = 0; i < n; i++) {
+        fit.sessions.add(LoggedSession(now.subtract(Duration(days: i * 27 ~/ n.clamp(1, 99) + 1)), 1800, []));
+      }
+    }
+
+    fit.sessions.add(LoggedSession(now.subtract(const Duration(days: 60)), 1800, []));
+    expect(fit.suggestedActivity, 1.2);
+    log(6);
+    expect(fit.suggestedActivity, 1.375);
+    log(16);
+    expect(fit.suggestedActivity, 1.55);
+    log(24);
+    expect(fit.suggestedActivity, 1.725);
+    fit.sessions.clear();
   });
 }

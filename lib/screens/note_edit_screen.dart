@@ -12,10 +12,11 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
+import '../widgets/note_folder.dart';
 import '../widgets/note_kit.dart';
 import '../widgets/ui_kit.dart';
 
-const int _kNoteMaxLength = 1000;
+const int _kNoteMaxLength = 3000;
 
 class NoteEditScreen extends StatefulWidget {
   const NoteEditScreen({super.key});
@@ -31,6 +32,9 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   late DateTime _date = _note?.date ?? fit.noteDraftDate;
   late String _exerciseId = _note?.exerciseId ?? fit.noteDraftExercise;
   late final List<String> _media = [...?_note?.media];
+  late final List<NoteLink> _links = [...?_note?.links];
+  late bool _pinned = _note?.pinned ?? false;
+  late String _folder = _note?.folder ?? fit.noteDraftFolder;
   final List<String> _added = [];
   bool _saved = false;
 
@@ -55,6 +59,9 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
       kind: _kind,
       text: _text.text,
       media: _media,
+      pinned: _pinned,
+      folder: _folder,
+      links: _links,
     );
     fit.closeNoteEditor();
   }
@@ -83,6 +90,18 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     } catch (_) {}
   }
 
+  Future<void> _editLink([int? index]) async {
+    final link = await askLink(context, initial: index == null ? null : _links[index]);
+    if (link == null || !mounted) return;
+    setState(() {
+      if (index == null) {
+        _links.add(link);
+      } else {
+        _links[index] = link;
+      }
+    });
+  }
+
   Future<void> _confirmDelete() async {
     final note = _note;
     if (note == null) return;
@@ -102,6 +121,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final exercise = _exerciseId.isEmpty ? null : fit.exerciseById(_exerciseId);
+    final folder = fit.noteFolderById(_folder);
 
     return SafeArea(
       bottom: false,
@@ -168,6 +188,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                           icon: PhosphorIconsRegular.calendarBlank,
                           label: t.noteDateLabel,
                           value: t.shortDateYear(_date),
+                          shrink: true,
                           onTap: _pickDate,
                         ),
                         Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: gc.border),
@@ -192,12 +213,47 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                                 ),
                           onTap: _pickExercise,
                         ),
+                        Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: gc.border),
+                        _row(
+                          gc,
+                          icon: PhosphorIconsRegular.folder,
+                          label: t.noteFolderLabel,
+                          value: folder?.name ?? t.noteFolderNone,
+                          muted: folder == null,
+                          onTap: _pickFolder,
+                        ),
+                        if (exercise != null) ...[
+                          Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: gc.border),
+                          _row(
+                            gc,
+                            icon: PhosphorIconsRegular.pushPin,
+                            label: t.notePinWorkout,
+                            value: '',
+                            trailing: TinySwitch(on: _pinned),
+                            onTap: () => setState(() => _pinned = !_pinned),
+                          ),
+                        ],
                       ]),
                     ),
                   ),
                   const SizedBox(height: 22),
                   _label(gc, t.noteMediaLabel),
                   _mediaGrid(gc),
+                  const SizedBox(height: 22),
+                  _label(gc, t.noteLinksLabel),
+                  for (int i = 0; i < _links.length; i++) ...[
+                    NoteLinkTile(
+                      link: _links[i],
+                      onTap: () => _editLink(i),
+                      onRemove: () => setState(() => _links.removeAt(i)),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  GhostButton(
+                    label: t.noteLinkAdd,
+                    icon: PhosphorIconsRegular.link,
+                    onTap: _editLink,
+                  ),
                   const SizedBox(height: 28),
                   PrimaryButton(
                     label: t.save,
@@ -212,6 +268,11 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _pickFolder() async {
+    final picked = await pickNoteFolder(context, _folder);
+    if (picked != null && mounted) setState(() => _folder = picked);
   }
 
   Widget _label(GymColors gc, String text) => Padding(
@@ -229,6 +290,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     required VoidCallback onTap,
     Widget? trailing,
     bool muted = false,
+    bool shrink = false,
   }) =>
       GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -241,15 +303,29 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
               children: [
                 Icon(icon, size: 19, color: gc.textSecondary),
                 const SizedBox(width: 14),
-                Text(sentenceCase(label), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(value,
+                Flexible(
+                  child: Text(sentenceCase(label),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: AppTheme.f(13,
-                          weight: FontWeight.w600, color: muted ? gc.textTertiary : gc.textSecondary)),
+                      style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: shrink
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(value,
+                              maxLines: 1,
+                              style: AppTheme.f(13,
+                                  weight: FontWeight.w600, color: muted ? gc.textTertiary : gc.textSecondary)),
+                        )
+                      : Text(value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: AppTheme.f(13,
+                              weight: FontWeight.w600, color: muted ? gc.textTertiary : gc.textSecondary)),
                 ),
                 const SizedBox(width: 6),
                 trailing ?? Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
@@ -347,10 +423,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
       child: Container(
         height: MediaQuery.of(context).size.height * 0.72,
         padding: sheetPad(context, bottom: 16),
-        decoration: BoxDecoration(
-          color: gc.bgRaised,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+        decoration: sheetDecoration(gc),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

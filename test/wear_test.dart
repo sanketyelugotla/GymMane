@@ -1,16 +1,27 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/program_templates.dart';
 import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/note.dart';
+import 'package:gymmane/services/heart_rate.dart';
+import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/watch_link.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/wear/wear_app.dart';
 import 'package:gymmane/wear/wear_shell.dart';
+import 'package:gymmane/wear/wear_sync.dart';
+import 'package:gymmane/wear/wear_weight_picker.dart';
 import 'package:gymmane/widgets/ui_kit.dart' show sentenceCase;
+import 'package:sync/sync.dart';
 
 void _reset() {
   fit.saveAndExit();
   fit.sessions.clear();
   fit.routines.clear();
+  fit.notes.clear();
   fit.weeklyPlan.clear();
   fit.setUnits('kg');
   fit.setRestSeconds(90);
@@ -101,6 +112,15 @@ void main() {
 
     await _reveal(tester, _label(t.finishSession));
     await tester.tap(_label(t.finishSession).last);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(fit.isSessionComplete, isFalse, reason: 'un toque suelto no termina el entreno');
+    expect(_label(t.holdToFinish), findsOneWidget);
+
+    final hold = await tester.startGesture(tester.getCenter(_label(t.holdToFinish).last));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await hold.up();
     await tester.pump();
     expect(fit.isSessionComplete, isTrue);
 
@@ -110,6 +130,94 @@ void main() {
     expect(fit.session, isNull);
     expect(fit.sessions.length, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  test('live heart rate keeps the workout average and peak, and files them once (#521)', () async {
+    final heart = HeartRate.instance..reset();
+    final id = _push();
+    fit.startRoutine(fit.routineById(id)!);
+    final s = fit.session!;
+    await heart.sync(owner: s, live: true, allowed: true);
+    for (final v in [12, 96, 110, 300, 124, 130]) {
+      heart.add(v);
+    }
+    expect(heart.bpm.value, 130);
+    expect(heart.stats, (avg: 115, max: 130));
+
+    fit.toggleSet(0, 0);
+    fit.skipRest();
+    fit.finishSession();
+    await heart.sync(owner: s, live: false, allowed: true);
+    expect(heart.bpm.value, isNull);
+    fit.fileHeart(heart.stats!);
+    expect(fit.filedSession!.hrAvg, 115);
+    expect(fit.filedSession!.hrMax, 130);
+    fit.fileHeart((avg: 1, max: 2));
+    expect(fit.filedSession!.hrAvg, 115, reason: 'no pisa lo ya guardado');
+    fit.saveAndExit();
+    expect(fit.sessions.first.hrMax, 130);
+
+    await heart.sync(owner: Object(), live: true, allowed: true);
+    expect(heart.stats, isNull, reason: 'otro entreno empieza de cero');
+    heart.reset();
+  });
+
+  test('the heart rate switch on the watch is saved', () {
+    expect(fit.wearHeart, isTrue);
+    fit.setWearHeart(false);
+    expect(fit.toJson()['wearHeart'], false);
+    fit.setWearHeart(true);
+    expect(fit.toJson().containsKey('wearHeart'), isFalse);
+  });
+
+  test('the weight picker splits and rebuilds values to its steps (#481)', () {
+    expect(WearWeightPicker.split(82.5, false), (82, 2));
+    expect(WearWeightPicker.split(82.3, false), (82, 1));
+    expect(WearWeightPicker.split(82.9, false), (83, 0));
+    expect(WearWeightPicker.split(45.5, true), (45, 1));
+    expect(WearWeightPicker.valueOf(82, 75), 82.75);
+  });
+
+  testWidgets('tapping the weight on the wrist opens the wheels and sets an exact weight (#481)', (tester) async {
+    _push();
+    fit.setUnits('kg');
+    await _pump(tester);
+    await _openSession(tester);
+    final before = fit.session!.exercises.first.sets.first.weight;
+    final shown = find.text(fit.weightValue(before));
+    await _reveal(tester, shown);
+    await tester.tap(shown.first);
+    await _settle(tester);
+    expect(find.byType(WearWeightPicker), findsOneWidget);
+
+    final wheels = find.byType(ListWheelScrollView);
+    await tester.drag(wheels.first, const Offset(0, -68 - 18.0));
+    await _settle(tester);
+    await tester.drag(wheels.last, const Offset(0, -34 - 18.0));
+    await _settle(tester);
+    await tester.tap(_label(t.done).last);
+    await _settle(tester);
+    expect(find.byType(WearWeightPicker), findsNothing);
+    final after = fit.session!.exercises.first.sets.first.weight;
+    expect(before, 20);
+    expect(after, closeTo(22.25, 0.01));
+    expect(tester.takeException(), isNull);
+    fit.discardSession();
+    await _settle(tester);
+  });
+
+  testWidgets('the routine note and the pinned note show under the exercise name', (tester) async {
+    final id = _push();
+    fit.setRoutineExerciseNote(id, 'EIeI8Vf', 'Asiento en 4');
+    fit.saveNote(
+        exerciseId: 'EIeI8Vf', date: DateTime.now(), kind: NoteKind.note, text: 'Agarre ancho', pinned: true);
+    await _pump(tester);
+    await _openSession(tester);
+    expect(find.textContaining('Asiento en 4', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Agarre ancho', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    fit.saveAndExit();
+    await _settle(tester);
   });
 
   testWidgets('a mistaken finish can be undone from the summary', (tester) async {
@@ -212,5 +320,136 @@ void main() {
     expect(fit.routines, hasLength(1));
     expect(fit.weeklyPlan.values.toSet(), {fit.routines.single.id});
     expect(fit.weeklyPlan.keys, containsAll([1, 3, 5]));
+  });
+
+  group('datos entre el móvil y el reloj', () {
+    Map<String, dynamic> session(String d) => {
+          'd': d,
+          'dur': 1800,
+          'ex': [
+            {
+              'id': 'EIeI8Vf',
+              'n': 'Bench',
+              's': [
+                {'r': 8, 'w': 60},
+              ],
+            },
+          ],
+        };
+
+    test('el reloj copia lo del móvil, guarda sus entrenos y no carga con fotos ni notas sueltas', () {
+      final watch = {
+        'units': 'lb',
+        'keepAwake': false,
+        'routines': [
+          {'id': 'old', 'name': 'Borrada en el móvil'},
+        ],
+        'sessions': [session('2026-11-10T10:00:00.000'), session('2026-11-12T10:00:00.000')],
+      };
+      final phone = {
+        'units': 'kg',
+        'keepAwake': true,
+        'profile': {'name': 'Ana', 'photo': 'AAAA', 'banner': 'BBBB', 'goal': 4},
+        'routines': [
+          {'id': 'r1', 'name': 'Push'},
+        ],
+        'sessions': [session('2026-11-10T10:00:00.000'), session('2026-11-11T10:00:00.000')],
+        'notes': [
+          {'id': 'n1'},
+          {'id': 'n2', 'x': 'bench', 'k': 0, 't': 'Asiento en 4', 'p': true, 'm': ['a.jpg'], 'f': 'gym'},
+          {'id': 'n3', 'x': 'bench', 'k': 1, 't': 'Subir a 82,5'},
+          {'id': 'n4', 'x': 'bench', 'k': 0, 't': 'Molestia leve'},
+          {'id': 'n5', 'x': '', 'k': 0, 't': 'Nota suelta', 'p': true},
+        ],
+        'nutrition': {'x': 1},
+        'noteMedia': {'a.jpg': 'media/notes/a.jpg'},
+      };
+      final out = mirrorPhone(watch, phone);
+      expect(out['units'], 'kg');
+      expect(out['keepAwake'], false, reason: 'la pantalla encendida es cosa del reloj');
+      expect((out['routines'] as List).map((r) => (r as Map)['id']), ['r1'], reason: 'lo borrado en el móvil se va');
+      expect((out['sessions'] as List).map(sessionKey),
+          ['2026-11-10T10:00:00.000', '2026-11-11T10:00:00.000', '2026-11-12T10:00:00.000']);
+      expect(out['profile'], {'name': 'Ana', 'goal': 4});
+      expect(out['notes'], [
+        {'id': 'n2', 'x': 'bench', 'k': 0, 't': 'Asiento en 4', 'p': true},
+        {'id': 'n3', 'x': 'bench', 'k': 1, 't': 'Subir a 82,5'},
+      ], reason: 'al reloj solo van las notas fijadas y las de la próxima vez, sin fotos');
+      expect(out.containsKey('nutrition'), isFalse);
+      expect(out.containsKey('noteMedia'), isFalse);
+      expect(out['onboarded'], true);
+    });
+
+    test('al móvil solo van los entrenos hechos en el reloj', () {
+      final watch = {
+        'units': 'kg',
+        'routines': [
+          {'id': 'r1'},
+        ],
+        'sessions': [session('2026-11-10T10:00:00.000'), session('2026-11-12T10:00:00.000')],
+      };
+      final out = watchExport(watch, ['2026-11-12T10:00:00.000']);
+      expect(out.keys, ['sessions']);
+      expect((out['sessions'] as List).map(sessionKey), ['2026-11-12T10:00:00.000']);
+    });
+
+    test('el móvil junta el entreno del reloj sin tocar nada más', () {
+      final phone = {
+        'units': 'kg',
+        'routines': [
+          {'id': 'r1', 'name': 'Push'},
+        ],
+        'sessions': [session('2026-11-10T10:00:00.000')],
+      };
+      final fromWatch = watchExport({
+        'sessions': [session('2026-11-10T10:00:00.000'), session('2026-11-12T10:00:00.000')],
+      }, ['2026-11-12T10:00:00.000']);
+      for (final newer in [true, false]) {
+        final merged = mergeStates(phone, fromWatch, incomingNewer: newer);
+        expect((merged['sessions'] as List).map(sessionKey), ['2026-11-10T10:00:00.000', '2026-11-12T10:00:00.000']);
+        expect(merged['units'], 'kg');
+        expect((merged['routines'] as List).single, {'id': 'r1', 'name': 'Push'});
+      }
+    });
+
+    test('lo que el reloj copia del móvil se puede cargar', () {
+      _reset();
+      final id = _push();
+      fit.persistNow();
+      final phone = fit.toJson();
+      fit.routines.clear();
+      final next = mirrorPhone(fit.toJson(), jsonDecode(jsonEncode(Store.finite(phone))) as Map<String, dynamic>);
+      expect(fit.tryApplyBackup(next), isTrue);
+      expect(fit.routines.single.id, id);
+      expect(fit.onboarded, isTrue);
+    });
+
+    test('lo que viaja por Bluetooth va comprimido, sin fotos ni notas sueltas, y llega igual', () {
+      final phone = {
+        'units': 'kg',
+        'profile': {'name': 'Ana', 'photo': 'AAAA'},
+        'routines': [
+          {'id': 'r1', 'name': 'Push'},
+        ],
+        'sessions': [for (var i = 1; i <= 9; i++) session('2026-11-0${i}T10:00:00.000')],
+        'notes': [
+          {'id': 'n1'},
+        ],
+        'noteMedia': {'a': 'b'},
+        'live': {'x': 1},
+      };
+      final message = {'role': 'phone', 'state': slimForWatch(phone)};
+      final bytes = packLink(message);
+      expect(bytes.length, lessThan(utf8.encode(jsonEncode(message)).length));
+      final back = unpackLink(bytes)!;
+      expect(back['role'], 'phone');
+      final state = back['state'] as Map<String, dynamic>;
+      expect(state['profile'], {'name': 'Ana'});
+      expect(state['notes'], isEmpty);
+      expect(state.containsKey('noteMedia'), isFalse);
+      expect(state.containsKey('live'), isFalse);
+      expect((state['sessions'] as List).length, 9);
+      expect(unpackLink(Uint8List.fromList([1, 2, 3])), isNull);
+    });
   });
 }

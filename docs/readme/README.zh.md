@@ -18,10 +18,13 @@
   <img alt="License GPLv3" src="https://img.shields.io/badge/Code-GPLv3-C2410C?style=flat&logo=gnu&logoColor=white" />
   <img alt="Art CC BY-SA 4.0" src="https://img.shields.io/badge/Art-CC%20BY--SA%204.0-8A6B41?style=flat&logo=creativecommons&logoColor=white" />
   <a href="https://github.com/InlitX/GymMane/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/InlitX/GymMane?style=flat&color=D9A184&labelColor=181717&logo=github" /></a>
+  <a href="https://github.com/InlitX/GymMane/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/InlitX/GymMane/total?style=flat&color=D9A184&labelColor=181717&logo=github&label=downloads" /></a>
 </p>
 
 <p>
-  <a href="https://trendshift.io/repositories/107197?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-107197" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/107197/daily?language=Dart" alt="InlitX%2FGymMane | Trendshift" width="250" height="55"/></a>
+  <a href="https://trendshift.io/repositories/107197?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-107197" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/107197" alt="InlitX%2FGymMane | Trendshift" width="250" height="55"/></a>
+  <br/>
+  <a href="https://ko-fi.com/inlitx"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi" height="34" /></a>
 </p>
 
 <a href="https://f-droid.org/packages/com.gymmane.app/"><img alt="Get it on F-Droid" src="../badges/get-it-on-fdroid.png" height="60" /></a>
@@ -39,13 +42,14 @@
 <br/>
 <br/>
 
-<img src="../screenshots/store/en/01-hero.jpg" width="250" alt="举铁 · 记录 · 蜕变" />
-<img src="../screenshots/store/en/02-train.jpg" width="250" alt="点击肌群，即刻开始训练" />
-<img src="../screenshots/store/en/03-rest.jpg" width="250" alt="打勾完成组，休息倒计时自动响起" />
+<img src="../screenshots/store/en/01-hero.jpg" width="196" alt="举铁 · 记录 · 蜕变" />
+<img src="../screenshots/store/en/02-train.jpg" width="196" alt="点击肌群，即刻开始训练" />
+<img src="../screenshots/store/en/03-rest.jpg" width="196" alt="打勾完成组，休息倒计时自动响起" />
+<img src="../screenshots/store/en/04-progress.jpg" width="196" alt="完全源于真实组数的进度图表" />
 
-<img src="../screenshots/store/en/04-progress.jpg" width="250" alt="完全源于真实组数的进度图表" />
-<img src="../screenshots/store/en/05-library.jpg" width="250" alt="500+ 内置动作配带动画" />
-<img src="../screenshots/store/en/06-privacy.jpg" width="250" alt="无账号 · 无网络权限 · 纯粹离线" />
+<img src="../screenshots/store/en/05-library.jpg" width="196" alt="500+ 内置动作配带动画" />
+<img src="../screenshots/store/en/10-nutrition.jpg" width="196" alt="饮食一目了然" />
+<img src="../screenshots/store/en/06-privacy.jpg" width="196" alt="无账号 · 无网络权限 · 纯粹离线" />
 
 <details>
 <summary><sub><b>界面截图</b>，全部来自真机</sub></summary>
@@ -90,7 +94,8 @@
 - **组类型**（热身组、正式组、递减组、力竭组），以及 RPE 或 RIR
 - **超级组**：把一个动作和下一个串起来，跳过中间的休息
 - **每侧配重片**，按你手头的器材自动计算
-- 可分组、复制和排期的**训练计划**，还有现成的方案
+- 可分组、复制和排期的**训练计划**，一天也可以安排多个，还有现成的方案
+- **下一步**：某个动作练得轻松了，就推荐更难的那个
 - 带休息倒计时的**实时通知**，手机重启后训练也不会丢失
 
 </td>
@@ -129,15 +134,25 @@
 - 导出为 **CSV** 或包含照片和视频的完整 **ZIP 备份**，也能再导入回来
 - 从 **Hevy**、**Strong**、**Lyfta**、**FitNotes**、**openGym** 或任意 CSV
   导入历史记录
+- 把一次训练导出为 `.fit` 文件，上传到 **Strava**
 - **AI 训练计划**：导出动作列表，粘贴到任意 AI，再把回答导入
 - 无账号、无广告、无统计分析，也没有**网络权限**
 - 照片、视频和笔记都保存在应用自己的存储空间里
-- **16 种语言**，浅色和深色主题，kg 或 lb
+- **17 种语言**，浅色和深色主题，kg 或 lb
 - 一键删除全部数据
 
 </td>
 </tr>
 </table>
+
+## 营养（测试版）
+
+- **500 多种带图片的食物**，以及你自己的食物和菜品
+- 热量和宏量营养素对照目标，**休息日可单独设目标**
+- **饮水**、**蛋白奶昔**和**补剂**，带提醒
+- 按星期安排的**饮食计划**、**分批备餐**和每周总结
+- 没有扫码，也没有在线数据库：所有数据都留在你的手机上
+- 默认开启。不需要？可在 **设置 › 测试版** 中关闭
 
 ## 下载
 
@@ -148,9 +163,22 @@
 | 平台 | 状态 |
 |---|---|
 | Android 7.0+ | 已支持 |
-| Wear OS 3+ | 开发中 |
+| 网页版（自托管） | 已支持，见 [SELFHOST.md](../../SELFHOST.md) |
+| Wear OS 3+ | 测试版，见 [WEAR.md](../../WEAR.md) |
 | iOS 15+ | 开发中 |
-| 桌面端 | 计划中 |
+
+### 自托管
+
+完整的应用也能从你自己的服务器在浏览器里运行，专为大屏幕排版，数据保存在那台机器的一个文件夹里：
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/InlitX/GymMane/main/compose.yaml
+docker compose up -d
+```
+
+不用 Docker？我们为 Linux、macOS、Windows 和 Proxmox VE 提供一行命令的安装脚本，为 Unraid 提供模板，
+还有可以直接粘贴到 Synology、QNAP、TrueNAS、CasaOS 或 Portainer 的 compose 文件。全部内容，包括通过
+Syncthing 与手机同步，见 [SELFHOST.md](../../SELFHOST.md)。
 
 ## 隐私
 
@@ -160,8 +188,9 @@
 ## 参与贡献
 
 欢迎提交问题反馈、想法和 Pull Request。较大的改动请先开一个 issue 讨论。
-翻译是 [lib/l10n](../../lib/l10n) 里的纯文本文件，添加新语言的方法见
-**TRANSLATING.md**。
+想参与翻译，直接修改对应语言的 `.arb` 文件并提交 Pull Request，详见
+[TRANSLATING.md](../../TRANSLATING.md)。
+
 
 ```bash
 git clone https://github.com/InlitX/GymMane.git
@@ -202,11 +231,12 @@ GymMane 免费，并且会一直免费。点个 Star、帮忙翻译或提交一�
 
 ## 许可证
 
-代码采用 [GPL-3.0](../../LICENSE)。动作插图来自 Bryl Lim 的
-[Workout Guide](https://github.com/bryllim/workout-guide)，基于
+代码采用 [GPL-3.0](../../LICENSE)，并附有其第 7(b) 条规定的一项[附加条款](../../ADDITIONAL_TERMS.md)：
+基于 GymMane 的作品须注明 "Based on GymMane by InlitX"。动作插图来自 Bryl Lim 的
+[Workout Guide](https://github.com/bryllim/workout-guide)，以及它所基于的
 [Everkinetic](https://github.com/everkinetic/data)，采用
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。字体使用 SIL Open
-Font License。详情见 **CREDITS.md**。
+Font License。详情见 [CREDITS.md](../../CREDITS.md)。
 
 ## Star 历史
 

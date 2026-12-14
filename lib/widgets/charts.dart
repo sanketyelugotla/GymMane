@@ -2,15 +2,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+import '../state/fit_state.dart' show shiftDays;
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'body_map.dart';
 import 'svg_icon.dart';
+import 'ui_kit.dart';
 
 class GoalRing extends StatelessWidget {
-  const GoalRing({super.key, required this.pct, this.size = 40});
+  const GoalRing({super.key, required this.pct, this.size = 40, this.color});
   final double pct;
   final double size;
+  final Color? color;
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
@@ -21,7 +25,7 @@ class GoalRing extends StatelessWidget {
         tween: Tween(begin: 0, end: pct),
         duration: const Duration(milliseconds: 700),
         curve: Curves.easeOutCubic,
-        builder: (context, v, _) => CustomPaint(painter: _RingPainter(v, gc.bgRaised2, gc.accent)),
+        builder: (context, v, _) => CustomPaint(painter: _RingPainter(v, gc.bgRaised2, color ?? gc.accent)),
       ),
     );
   }
@@ -74,7 +78,7 @@ class VolumeChart extends StatelessWidget {
     final top = points.isEmpty ? 0.0 : points.reduce(math.max);
     final style = AppTheme.d(10, weight: FontWeight.w600, color: gc.textTertiary);
 
-    return Column(
+    return Ltr(child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
@@ -114,7 +118,7 @@ class VolumeChart extends StatelessWidget {
           ),
         ],
       ],
-    );
+    ));
   }
 }
 
@@ -172,6 +176,42 @@ class _VolumePainter extends CustomPainter {
   bool shouldRepaint(_VolumePainter o) => o.gc != gc || o.points != points;
 }
 
+Path smoothPath(List<Offset> pts) {
+  final line = Path()..moveTo(pts.first.dx, pts.first.dy);
+  final n = pts.length;
+  if (n < 2) return line;
+  final slope = [
+    for (var i = 0; i < n - 1; i++)
+      (pts[i + 1].dx - pts[i].dx).abs() < 1e-6 ? 0.0 : (pts[i + 1].dy - pts[i].dy) / (pts[i + 1].dx - pts[i].dx),
+  ];
+  final tangent = List<double>.filled(n, 0);
+  tangent[0] = slope.first;
+  tangent[n - 1] = slope.last;
+  for (var i = 1; i < n - 1; i++) {
+    tangent[i] = slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2;
+  }
+  for (var i = 0; i < n - 1; i++) {
+    if (slope[i] == 0) {
+      tangent[i] = 0;
+      tangent[i + 1] = 0;
+      continue;
+    }
+    final a = tangent[i] / slope[i], b = tangent[i + 1] / slope[i];
+    final h = a * a + b * b;
+    if (h > 9) {
+      final k = 3 / math.sqrt(h);
+      tangent[i] = k * a * slope[i];
+      tangent[i + 1] = k * b * slope[i];
+    }
+  }
+  for (var i = 0; i < n - 1; i++) {
+    final dx = (pts[i + 1].dx - pts[i].dx) / 3;
+    line.cubicTo(pts[i].dx + dx, pts[i].dy + tangent[i] * dx, pts[i + 1].dx - dx,
+        pts[i + 1].dy - tangent[i + 1] * dx, pts[i + 1].dx, pts[i + 1].dy);
+  }
+  return line;
+}
+
 (double, double) niceBounds(List<double> values) {
   var lo = values.reduce(math.min), hi = values.reduce(math.max);
   if ((hi - lo).abs() < 1e-9) {
@@ -187,8 +227,10 @@ class _VolumePainter extends CustomPainter {
   var n = (((hi / step).ceilToDouble() * step - a) / step).round();
   if (n < 2) n = 2;
   if (n.isOdd) n++;
-  return (a, a + n * step);
+  return (tidyNumber(a), tidyNumber(a + n * step));
 }
+
+double tidyNumber(double v) => v.isFinite ? double.parse(v.toStringAsPrecision(12)) : v;
 
 class ChartScale extends StatelessWidget {
   const ChartScale({
@@ -213,7 +255,7 @@ class ChartScale extends StatelessWidget {
     final (top, bottom) = stops;
     final marks = [
       (top, label(hi)),
-      if (fontSize >= 10) ((top + bottom) / 2, label((hi + lo) / 2)),
+      if (fontSize >= 10) ((top + bottom) / 2, label(tidyNumber((hi + lo) / 2))),
       (bottom, label(lo)),
     ];
     final style = AppTheme.f(fontSize, weight: FontWeight.w600, color: gc.textTertiary, height: 1);
@@ -372,34 +414,7 @@ class _TrendPainter extends CustomPainter {
           size.height * (0.88 - (values[i] - minV) / range * 0.76),
         ),
     ];
-    final n = pts.length;
-    final slope = [for (var i = 0; i < n - 1; i++) (pts[i + 1].dy - pts[i].dy) / (pts[i + 1].dx - pts[i].dx)];
-    final tangent = List<double>.filled(n, 0);
-    tangent[0] = slope.first;
-    tangent[n - 1] = slope.last;
-    for (var i = 1; i < n - 1; i++) {
-      tangent[i] = slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2;
-    }
-    for (var i = 0; i < n - 1; i++) {
-      if (slope[i] == 0) {
-        tangent[i] = 0;
-        tangent[i + 1] = 0;
-        continue;
-      }
-      final a = tangent[i] / slope[i], b = tangent[i + 1] / slope[i];
-      final h = a * a + b * b;
-      if (h > 9) {
-        final k = 3 / math.sqrt(h);
-        tangent[i] = k * a * slope[i];
-        tangent[i + 1] = k * b * slope[i];
-      }
-    }
-    final line = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (var i = 0; i < n - 1; i++) {
-      final dx = (pts[i + 1].dx - pts[i].dx) / 3;
-      line.cubicTo(pts[i].dx + dx, pts[i].dy + tangent[i] * dx, pts[i + 1].dx - dx,
-          pts[i + 1].dy - tangent[i + 1] * dx, pts[i + 1].dx, pts[i + 1].dy);
-    }
+    final line = smoothPath(pts);
     final area = Path.from(line)
       ..lineTo(pts.last.dx, size.height)
       ..lineTo(pts.first.dx, size.height)
@@ -434,36 +449,163 @@ class _TrendPainter extends CustomPainter {
 }
 
 class Heatmap extends StatelessWidget {
-  const Heatmap({super.key, required this.levels, this.onTapDay});
+  const Heatmap({
+    super.key,
+    required this.levels,
+    this.onTapDay,
+    this.firstDay,
+    this.labels = false,
+    this.cellSize,
+    this.weekdays = true,
+  });
   final List<int> levels;
   final void Function(int index)? onTapDay;
+  final DateTime? firstDay;
+  final bool labels;
+  final double? cellSize;
+  final bool weekdays;
 
   Color _color(int level, GymColors gc) => level <= 0 ? gc.heatEmpty : heatLevelColor(gc, level);
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    const cols = 12, gap = 4.0;
-    return LayoutBuilder(builder: (context, c) {
-      final cell = (c.maxWidth - gap * (cols - 1)) / cols;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (int i = 0; i < levels.length; i++)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onTapDay == null ? null : () => onTapDay!(i),
-              child: Container(
-                width: cell,
-                height: cell,
-                decoration:
-                    BoxDecoration(color: _color(levels[i], gc), borderRadius: BorderRadius.circular(3)),
-              ),
-            ),
-        ],
+    const rows = 7, gap = 4.0;
+    final cols = (levels.length / rows).ceil();
+    final start = firstDay;
+    final named = labels && start != null;
+    final side = named && weekdays ? 16.0 : 0.0;
+    final top = named ? 16.0 : 0.0;
+    final labelStyle = AppTheme.f(9, weight: FontWeight.w600, color: gc.textTertiary);
+    final yearStyle = AppTheme.f(9, weight: FontWeight.w800, color: gc.textSecondary);
+    return Ltr(child: LayoutBuilder(builder: (context, c) {
+      var cell = cellSize ?? (c.maxWidth - side - gap * (cols - 1)) / cols;
+      if (cellSize == null && c.hasBoundedHeight) cell = math.min(cell, (c.maxHeight - top - gap * (rows - 1)) / rows);
+      Widget box(int i) {
+        final level = i < levels.length ? levels[i] : -1;
+        if (level < 0) return SizedBox(width: cell, height: cell);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTapDay == null ? null : () => onTapDay!(i),
+          child: Container(
+            width: cell,
+            height: cell,
+            decoration: BoxDecoration(color: _color(level, gc), borderRadius: BorderRadius.circular(3)),
+          ),
+        );
+      }
+
+      Widget spaced(Axis axis, List<Widget> items) {
+        final out = <Widget>[];
+        for (var i = 0; i < items.length; i++) {
+          if (i > 0) out.add(SizedBox(width: axis == Axis.horizontal ? gap : 0, height: axis == Axis.vertical ? gap : 0));
+          out.add(items[i]);
+        }
+        return axis == Axis.horizontal
+            ? Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: out)
+            : Column(mainAxisSize: MainAxisSize.min, children: out);
+      }
+
+      final grid = spaced(Axis.horizontal, [
+        for (var col = 0; col < cols; col++) spaced(Axis.vertical, [for (var r = 0; r < rows; r++) box(col * rows + r)]),
+      ]);
+      if (!named) return grid;
+
+      final months = <Widget>[];
+      int? lastMonth;
+      for (var col = 0; col < cols; col++) {
+        final day = shiftDays(start, col * rows);
+        final month = day.month;
+        if (month != lastMonth && (col > 0 || shiftDays(start, 0).day <= 7)) {
+          final year = cellSize != null && month == 1;
+          months.add(Positioned(
+            left: side + col * (cell + gap),
+            top: 0,
+            child: Text(year ? '${day.year}' : t.monthShort(month), style: year ? yearStyle : labelStyle),
+          ));
+        }
+        lastMonth = month;
+      }
+      return SizedBox(
+        width: side + cols * cell + (cols - 1) * gap,
+        height: top + rows * cell + (rows - 1) * gap,
+        child: Stack(clipBehavior: Clip.none, children: [
+          ...months,
+          if (weekdays)
+          Positioned(
+            left: 0,
+            top: top,
+            child: spaced(Axis.vertical, [
+              for (var r = 0; r < rows; r++)
+                SizedBox(
+                  width: side,
+                  height: cell,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(t.weekdayInitial(shiftDays(start, r).weekday), style: labelStyle),
+                  ),
+                ),
+            ]),
+          ),
+          Positioned(left: side, top: top, child: grid),
+        ]),
       );
-    });
+    }));
+  }
+}
+
+class HeatmapYear extends StatelessWidget {
+  const HeatmapYear({super.key, required this.levels, required this.firstDay, this.onTapDay, this.weekdays = true});
+  final List<int> levels;
+  final DateTime firstDay;
+  final void Function(int index)? onTapDay;
+  final bool weekdays;
+
+  static const cell = 13.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final labelStyle = AppTheme.f(9, weight: FontWeight.w600, color: gc.textTertiary);
+    return Ltr(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (weekdays)
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Column(children: [
+            for (var r = 0; r < 7; r++)
+              Container(
+                width: 16,
+                height: cell,
+                margin: EdgeInsets.only(top: r == 0 ? 0 : 4),
+                alignment: Alignment.centerLeft,
+                child: Text(t.weekdayInitial(shiftDays(firstDay, r).weekday), style: labelStyle),
+              ),
+          ]),
+        ),
+      Expanded(
+        child: ShaderMask(
+          shaderCallback: (r) => const LinearGradient(
+            colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+            stops: [0, 0.08],
+          ).createShader(r),
+          blendMode: BlendMode.dstIn,
+          child: SingleChildScrollView(
+            key: const PageStorageKey('h-charts-582'),
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            padding: const EdgeInsets.only(left: 18),
+            child: Heatmap(
+              levels: levels,
+              firstDay: firstDay,
+              labels: true,
+              weekdays: false,
+              cellSize: cell,
+              onTapDay: onTapDay,
+            ),
+          ),
+        ),
+      ),
+    ]));
   }
 }
 

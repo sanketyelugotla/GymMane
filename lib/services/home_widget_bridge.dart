@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:home_widget/home_widget.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/home_widget_views.dart';
+import 'nutrition_widgets.dart';
 
 class HomeWidgetBridge {
   HomeWidgetBridge._();
@@ -16,10 +18,11 @@ class HomeWidgetBridge {
   static const heatmapKey = 'heatmap_img';
   static const statsKey = 'stats_img';
   static const bodyKey = 'body_img';
+  static const musclesKey = 'muscles_img';
   static const todayKey = 'today_img';
-  static const todayIdleKey = 'today_idle_img';
   static const todayPlanKey = 'today_plan_img';
   static const todayRestKey = 'today_rest_img';
+  static const todayNextKey = 'today_next_img';
   static const weekKey = 'week_img';
   static const weekFreshKey = 'week_fresh_img';
   static const darkKey = 'widget_dark';
@@ -28,31 +31,88 @@ class HomeWidgetBridge {
   static bool get _ios => !kIsWeb && Platform.isIOS;
   static bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
   static bool _groupReady = false;
+  static Timer? _debounce;
+  static Future<void>? _job;
+  static String? _allPainted;
+  static final Set<String> _forced = {};
 
-  static Future<void> update() async {
+  static void update() {
     if (!_supported) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), _run);
+  }
+
+  static Future<void> _run() async {
+    while (_job != null) {
+      await _job;
+    }
+    final job = _paint();
+    _job = job;
     try {
+      await job;
+    } finally {
+      _job = null;
+    }
+  }
+
+  static Future<void> updateNow({String? provider}) {
+    if (provider != null) _forced.add(provider);
+    _debounce?.cancel();
+    return _run();
+  }
+
+  static Future<void> _paint() async {
+    try {
+      final today = _stamp(todayDate());
+      final everyone = _allPainted != today;
+      final placed = _ios
+          ? null
+          : {
+              ..._forced,
+              for (final w in await HomeWidget.getInstalledWidgets()) w.androidClassName?.split('.').last,
+            };
+      _forced.clear();
+      if (placed != null && placed.isEmpty) return;
+      final installed = everyone ? null : placed;
+      bool wants(String provider) => installed == null || installed.contains(provider);
       if (_ios && !_groupReady) {
         await HomeWidget.setAppGroupId(appGroup);
         _groupReady = true;
       }
       final pref = fit.themePref;
-      final day = pref == 'dark' ? GymColors.dark : GymColors.light;
-      final night = pref == 'light' ? GymColors.light : GymColors.dark;
+      final darkColors = pref == 'amoled' ? GymColors.amoled : GymColors.dark;
+      final glass = fit.widgetGlass && !_ios;
+      GymColors ink(GymColors c) => glass ? glassWidgetColors(c) : c;
+      GymColors look(GymColors c) => _ios ? ink(c) : ink(c).copyWith(bgRaised: const Color(0x00000000));
+      Color card(GymColors c) => glass ? c.bgRaised.withValues(alpha: fit.widgetOpacity / 100) : c.bgRaised;
+      final dayBase = pref == 'dark' || pref == 'amoled' ? darkColors : GymColors.light;
+      final nightBase = pref == 'light' ? GymColors.light : darkColors;
+      final day = look(dayBase);
+      final night = identical(dayBase, nightBase) ? day : look(nightBase);
+      final nutritionDay = ink(dayBase);
+      final nutritionNight = identical(dayBase, nightBase) ? nutritionDay : ink(nightBase);
+      if (!_ios) {
+        await HomeWidget.saveWidgetData<String>('widget_card', _hex(card(dayBase)));
+        await HomeWidget.saveWidgetData<String>('widget_card_night', _hex(card(nightBase)));
+      }
       final framed = !_ios;
       const heatmapSize = Size(320, 150);
       const statsSize = Size(155, 155);
       final bodySize = _ios ? const Size(320, 336) : const Size(320, 220);
       final todaySize = _ios ? const Size(155, 155) : const Size(120, 120);
       const weekSize = Size(320, 150);
-      final week = [for (var i = 0; i < 7; i++) fit.isDayDone(i)];
-      final levels = fit.heatmapLevelsFor(182);
+      const musclesSize = Size(320, 220);
+      final week = [for (var i = 0; i < 7; i++) fit.isDayDone(i) && !fit.isDayPartial(i)];
+      final levels = fit.heatmapWeeksFor(26);
       final heat = fit.muscleHeatOver(bodyDays);
-      final plannedToday = fit.todayRoutine != null;
-      final hasPlan = fit.weeklyPlan.isNotEmpty;
+      final todayPlan = fit.todayRoutine;
+      final plannedToday = todayPlan != null;
+      final tomorrow = shiftDays(todayDate(), 1);
+      final nextPlan = fit.routineOn(tomorrow);
 
-      final views = <(String, Size, Widget Function(GymColors))>[
+      final views = <(String, String, Size, Widget Function(GymColors))>[
         (
+          'HeatmapWidgetProvider',
           heatmapKey,
           heatmapSize,
           (gc) => HeatmapWidgetView(
@@ -64,6 +124,7 @@ class HomeWidgetBridge {
               ),
         ),
         (
+          'StatsWidgetProvider',
           statsKey,
           statsSize,
           (gc) => StatsWidgetView(
@@ -76,6 +137,7 @@ class HomeWidgetBridge {
               ),
         ),
         (
+          'BodyWidgetProvider',
           bodyKey,
           bodySize,
           (gc) => BodyWidgetView(
@@ -86,25 +148,49 @@ class HomeWidgetBridge {
                 framed: framed,
               ),
         ),
+        if (!_ios)
+          (
+            'MusclesWidgetProvider',
+            musclesKey,
+            musclesSize,
+            (gc) => MusclesWidgetView(gc: gc, rows: fit.muscleProgress(7), size: musclesSize, framed: framed),
+          ),
         (
+          'TodayWidgetProvider',
           todayKey,
           todaySize,
           (gc) => TodayWidgetView(
                 gc: gc,
                 done: fit.todayPlanDone,
                 planned: plannedToday,
-                rest: !plannedToday && hasPlan,
+                rest: !plannedToday,
                 streak: fit.currentStreak,
+                label: todayPlan == null ? null : fit.routineTitle(todayPlan),
                 size: todaySize,
                 framed: framed,
               ),
         ),
+        if (nextPlan != null)
+          (
+            'TodayWidgetProvider',
+            todayNextKey,
+            todaySize,
+            (gc) => TodayWidgetView(
+                  gc: gc,
+                  done: false,
+                  planned: true,
+                  streak: 0,
+                  label: fit.routineTitle(nextPlan),
+                  size: todaySize,
+                  framed: framed,
+                ),
+          ),
         for (final (key, planned, rest) in [
-          (todayIdleKey, false, false),
           (todayPlanKey, true, false),
           (todayRestKey, false, true),
         ])
           (
+            'TodayWidgetProvider',
             key,
             todaySize,
             (gc) => TodayWidgetView(
@@ -118,11 +204,13 @@ class HomeWidgetBridge {
                 ),
           ),
         (
+          'WeekWidgetProvider',
           weekKey,
           weekSize,
           (gc) => WeekWidgetView(gc: gc, done: week, goal: fit.weeklyTarget, size: weekSize, framed: framed),
         ),
         (
+          'WeekWidgetProvider',
           weekFreshKey,
           weekSize,
           (gc) => WeekWidgetView(
@@ -134,7 +222,8 @@ class HomeWidgetBridge {
               ),
         ),
       ];
-      for (final (key, size, build) in views) {
+      for (final (provider, key, size, build) in views) {
+        if (!wants(provider)) continue;
         await _render(build(day), key, size);
         if (!identical(day, night)) {
           await _render(build(night), '${key}_night', size);
@@ -143,12 +232,18 @@ class HomeWidgetBridge {
           if (path != null) await HomeWidget.saveWidgetData<String>('${key}_night', path);
         }
       }
-      final now = DateTime.now();
+      if (NutritionWidgets.providers.any(wants)) {
+        await NutritionWidgets.paint(render: _render, wants: wants, day: nutritionDay, night: nutritionNight, framed: framed);
+      }
+      final now = todayDate();
+      if (everyone) _allPainted = today;
+      await HomeWidget.saveWidgetData<String>('day_cutoff', '$dayCutoffHour');
       await HomeWidget.saveWidgetData<String>('today_stamp', _stamp(now));
       final plan = [
-        for (var d = 1; d <= 7; d++) fit.routineOn(now.add(Duration(days: d - now.weekday))) != null ? '1' : '0',
+        for (var d = 1; d <= 7; d++) fit.routineOn(shiftDays(now, d - now.weekday)) != null ? '1' : '0',
       ];
       await HomeWidget.saveWidgetData<String>('today_week', plan.join());
+      await HomeWidget.saveWidgetData<String>('today_next_stamp', nextPlan == null ? null : _stamp(tomorrow));
       await HomeWidget.saveWidgetData<String>('week_start', _stamp(fit.weekStartDate));
       await HomeWidget.saveWidgetData<String>('week_first', '${fit.weekStartDay}');
       await HomeWidget.saveWidgetData<String>('week_done', [for (final d in week) d ? '1' : '0'].join());
@@ -161,11 +256,21 @@ class HomeWidgetBridge {
         await HomeWidget.saveWidgetData<String>(themeKey, pref);
       }
 
-      await _reload('HeatmapWidgetProvider', 'HeatmapWidget');
-      await _reload('BodyWidgetProvider', 'BodyWidget');
-      await _reload('TodayWidgetProvider', 'TodayWidget');
-      await _reload('StatsWidgetProvider', 'StatsWidget');
-      await _reload('WeekWidgetProvider', 'WeekWidget');
+      for (final (android, ios) in const [
+        ('HeatmapWidgetProvider', 'HeatmapWidget'),
+        ('BodyWidgetProvider', 'BodyWidget'),
+        ('TodayWidgetProvider', 'TodayWidget'),
+        ('StatsWidgetProvider', 'StatsWidget'),
+        ('WeekWidgetProvider', 'WeekWidget'),
+      ]) {
+        if (wants(android)) await _reload(android, ios);
+      }
+      if (!_ios) {
+        if (wants('MusclesWidgetProvider')) await _reload('MusclesWidgetProvider', 'MusclesWidgetProvider');
+        for (final android in NutritionWidgets.providers) {
+          if (wants(android)) await _reload(android, android);
+        }
+      }
     } catch (e) {
       debugPrint('HomeWidgetBridge.update falló: $e');
     }

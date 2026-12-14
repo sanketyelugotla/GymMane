@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/models/circuit.dart';
 import 'package:gymmane/models/note.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/backup_zip.dart';
@@ -83,6 +84,8 @@ void main() {
     fit.setExerciseRest(bench.id, 180);
     fit.toggleProgress(bench.id);
     fit.toggleAutoWarmup(squat.id);
+    fit.toggleKeepCounting('plank-hold');
+    fit.togglePaired(fit.matchExerciseByName('Dumbbell Fly')!.id);
     fit.toggleCheckin(0);
 
     final place = fit.addPlace('Casa', equipment: {'Barbell', 'Dumbbell'});
@@ -226,6 +229,8 @@ void main() {
     expect(fit.restFor(bench.id), 180);
     expect(fit.hasProgress(bench.id), isTrue);
     expect(fit.warmsUp(squat.id), isTrue);
+    expect(fit.keepsCounting('plank-hold'), isTrue);
+    expect(fit.isPaired(fit.matchExerciseByName('Dumbbell Fly')!.id), isTrue);
     expect(fit.checkins, isNotEmpty);
   });
 
@@ -271,5 +276,121 @@ void main() {
     expect(fit.platePairs(place, 10), 3);
     expect(place.bar, 15);
     expect(fit.activePlaceId, place.id);
+  });
+
+  test('vuelve también lo de la 1.4 y el descanso a cero no se pierde al reabrir', () async {
+    await seedTwoYears();
+    final routine = fit.routines.single;
+    fit.setRoutineRest(routine.id, bench.id, 75);
+    fit.setExerciseRest(squat.id, 0);
+    fit.setHeatTone('green');
+    fit.setAlarmStyle('vibrate');
+    fit.setEffortMode('rir');
+    fit.setWeekStart(DateTime.sunday);
+    fit.setDemoSize('small');
+    fit.toggleArchived(pushUp.id);
+    fit.setExerciseMode(squat.id, 'time');
+    fit.setExerciseBar(bench.id, 15);
+    fit.setExerciseGoal(bench.id, 120, DateTime(2027, 1, 1));
+    fit.toggleMultiPlan();
+    final custom = fit.customExercises.single;
+    fit.updateCustomExercise(custom.id,
+        name: custom.name,
+        primary: custom.primary,
+        equipment: custom.equipment,
+        difficulty: custom.difficulty,
+        steps: const [],
+        mode: '',
+        aliases: const ['Bulgarian split squat']);
+
+    final zip = await buildBackupZip();
+    fit.resetAllData();
+    expect(await restoreBackupZip(zip), isTrue);
+
+    expect(fit.routineRest(fit.routines.single.id, bench.id), 75);
+    expect(fit.restFor(squat.id), 0);
+    expect(fit.heatTone, 'green');
+    expect(fit.alarmStyle, 'vibrate');
+    expect(fit.usesRir, isTrue);
+    expect(fit.weekStartDay, DateTime.sunday);
+    expect(fit.demoSize, 'small');
+    expect(fit.isArchived(pushUp.id), isTrue);
+    expect(fit.modeOf(squat.id), 'time');
+    expect(fit.hasOwnBar(bench.id), isTrue);
+    expect(fit.exerciseGoals[bench.id]?.target, 120);
+    expect(fit.multiPlan, isTrue);
+    expect(fit.customExercises.single.aliases, ['Bulgarian split squat']);
+
+    fit.persistNow();
+    fit.loadFromStore();
+    expect(fit.restFor(squat.id), 0);
+    expect(fit.heatTone, 'green');
+  });
+
+  test('vuelve lo de la 1.9: circuitos, medidas propias, ayuno, grupos, carnet, Salud y notas por serie', () async {
+    await seedTwoYears();
+    final last = fit.sessions.last;
+    last.exercises.first.sets[0] = LoggedSet(10, 80, note: 'Agarre flojo');
+    final circuit = fit.newCircuit()
+      ..name = 'Core rápido'
+      ..rounds = 4
+      ..steps.add(CircuitStep(pushUp.id, work: 30, rest: 10));
+    fit.saveCircuit(circuit);
+    final arm = fit.addCustomMeasure('Antebrazo', unit: 'cm');
+    fit.setMeasureEvery(14);
+    fit.setFastGoal(18);
+    fit.startFast(at: DateTime.now().subtract(const Duration(hours: 3)));
+    final group = fit.addFoodGroup('Platos preparados');
+    fit.addGymPass(name: 'Gym del barrio', code: '123456');
+    fit.setTextSize('large');
+    fit.setCalmMotion(true);
+    fit.hcWrite = true;
+    fit.hcWeights = true;
+
+    final zip = await buildBackupZip();
+    fit.resetAllData();
+    expect(await restoreBackupZip(zip), isTrue);
+
+    expect(fit.sessions.last.exercises.first.sets.first.note, 'Agarre flojo');
+    expect(fit.circuits.single.name, 'Core rápido');
+    expect(fit.circuits.single.rounds, 4);
+    expect(fit.circuits.single.steps.single.work, 30);
+    expect(fit.customMeasures.map((c) => c.id), contains(arm));
+    expect(fit.measureEveryDays, 14);
+    expect(fit.fastGoalHours, 18);
+    expect(fit.fasting, isTrue);
+    expect(fit.foodGroups.map((g) => g.id), contains(group));
+    expect(fit.gymPasses.single.name, 'Gym del barrio');
+    expect(fit.textSize, 'large');
+    expect(fit.calmMotion, isTrue);
+    expect(fit.hcWrite, isTrue);
+    expect(fit.hcWeights, isTrue);
+
+    fit.persistNow();
+    fit.loadFromStore();
+    expect(fit.circuits.single.name, 'Core rápido');
+    expect(fit.fasting, isTrue);
+    expect(fit.textSize, 'large');
+    expect(fit.hcWrite, isTrue);
+  });
+
+  test('#433 y Ramadán: vuelven las metas de series por músculo y el modo Ramadán', () async {
+    await seedTwoYears();
+    fit.setMuscleGoalAll(16);
+    fit.setMuscleGoal('calves', 0);
+    fit.setMuscleGoal('chest', 20);
+    fit.setRamadan(true);
+    fit.setRamadanTimes(suhoor: 4 * 60 + 50, iftar: 19 * 60 + 5);
+
+    final zip = await buildBackupZip();
+    fit.resetAllData();
+    expect(fit.muscleGoalAll, 12);
+    expect(await restoreBackupZip(zip), isTrue);
+
+    expect(fit.muscleGoalAll, 16);
+    expect(fit.muscleGoalWeek('calves'), 0);
+    expect(fit.muscleGoalWeek('chest'), 20);
+    expect(fit.ramadan, isTrue);
+    expect((fit.suhoorMinute, fit.iftarMinute), (4 * 60 + 50, 19 * 60 + 5));
   });
 }

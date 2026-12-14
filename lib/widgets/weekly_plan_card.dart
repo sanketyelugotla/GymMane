@@ -21,7 +21,7 @@ class WeeklyPlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     return SoftCard(
-      radius: 20,
+      radius: 22,
       borderColor: Colors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: Column(children: [for (int i = 0; i < 7; i++) _dayRow(context, gc, i)]),
@@ -30,14 +30,15 @@ class WeeklyPlanCard extends StatelessWidget {
 
   Widget _dayRow(BuildContext context, GymColors gc, int i) {
     final weekday = fit.weekdayAt(i);
-    final assigned = fit.routinesOn(fit.dateForWeekday(i));
-    final isToday = DateTime.now().weekday == weekday;
+    final day = fit.dateForWeekday(i);
+    final assigned = fit.routinesOn(day);
+    final isToday = todayDate().weekday == weekday;
     final only = assigned.length == 1 ? assigned.first : null;
-    return GestureDetector(
+    return Pressable(
+      scale: 0.98,
       onTap: () => only != null && only.exerciseIds.isNotEmpty
-          ? showDayPlanSheet(context, weekday, only)
-          : pickRoutineForDay(context, weekday),
-      behavior: HitTestBehavior.opaque,
+          ? showDayPlanSheet(context, weekday, day, only)
+          : pickRoutineForDay(context, weekday, day),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
@@ -47,6 +48,10 @@ class WeeklyPlanCard extends StatelessWidget {
                 softWrap: false,
                 style: AppTheme.f(14, weight: FontWeight.w600, color: isToday ? gc.ember : gc.text)),
             const SizedBox(width: 14),
+            if (fit.movedOn(day)) ...[
+              Icon(PhosphorIconsBold.arrowsLeftRight, size: 12, color: gc.brass),
+              const SizedBox(width: 6),
+            ],
             Expanded(
               child: Text(assigned.isEmpty ? t.restDayShort : assigned.map(fit.routineTitle).join(' + '),
                   textAlign: TextAlign.right,
@@ -65,7 +70,7 @@ class WeeklyPlanCard extends StatelessWidget {
 
 /// Opens the "assign a routine to this weekday" sheet — a permanent change
 /// to [FitState.weeklyPlan], independent of starting a session today.
-void pickRoutineForDay(BuildContext context, int weekday) {
+void pickRoutineForDay(BuildContext context, int weekday, DateTime day) {
   final gc = context.gc;
   final routines = [
     for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
@@ -80,10 +85,7 @@ void pickRoutineForDay(BuildContext context, int weekday) {
       builder: (sheet, _) => Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.72),
         padding: sheetPad(sheet),
-        decoration: BoxDecoration(
-          color: gc.bgRaised,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+        decoration: sheetDecoration(gc),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,6 +96,20 @@ void pickRoutineForDay(BuildContext context, int weekday) {
             if (fit.multiPlan) ...[
               const SizedBox(height: 4),
               Text(t.multiPlanHint, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
+            ],
+            if (fit.movedOn(day)) ...[
+              const SizedBox(height: 14),
+              OptionGroup([
+                OptionItem(
+                  t.backToPlan,
+                  icon: PhosphorIconsRegular.arrowCounterClockwise,
+                  detail: fit.routinesOn(day).map(fit.routineTitle).join(' + '),
+                  onTap: () {
+                    fit.undoMoves(day);
+                    Navigator.pop(sheet);
+                  },
+                ),
+              ]),
             ],
             const SizedBox(height: 14),
             Flexible(
@@ -146,7 +162,7 @@ void pickRoutineForDay(BuildContext context, int weekday) {
 
 /// Shows what's actually planned for a weekday that already has a routine
 /// assigned — its exercise list, plus quick actions to edit or start it.
-void showDayPlanSheet(BuildContext context, int weekday, Routine routine) {
+void showDayPlanSheet(BuildContext context, int weekday, DateTime day, Routine routine) {
   final gc = context.gc;
   final exercises = fit.routineExercises(routine);
   showAppSheet<void>(
@@ -156,10 +172,7 @@ void showDayPlanSheet(BuildContext context, int weekday, Routine routine) {
     builder: (sheet) => Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.82),
       padding: sheetPad(sheet),
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      decoration: sheetDecoration(gc),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,7 +193,7 @@ void showDayPlanSheet(BuildContext context, int weekday, Routine routine) {
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
                       Navigator.pop(sheet);
-                      pickRoutineForDay(context, weekday);
+                      pickRoutineForDay(context, weekday, day);
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),

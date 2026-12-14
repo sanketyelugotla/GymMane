@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 final _digitCells = <(TextStyle, double), double>{};
@@ -47,7 +49,7 @@ class _RollingTextState extends State<RollingText> {
   DateTime? _changedAt;
 
   static double? _numeric(String s) {
-    final digits = s.replaceAll(RegExp(r'[^0-9.]'), '');
+    final digits = s.replaceAll(RegExp(r'[,٫]'), '.').replaceAll(RegExp(r'[^0-9.]'), '');
     return digits.isEmpty ? null : double.tryParse(digits);
   }
 
@@ -95,14 +97,14 @@ class _RollingTextState extends State<RollingText> {
       label: widget.text,
       excludeSemantics: true,
       child: AnimatedSize(
-        duration: reduce || _rapid ? Duration.zero : const Duration(milliseconds: 240),
+        duration: reduce || _rapid ? const Duration(milliseconds: 1) : const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
         alignment: switch (widget.textAlign) {
           TextAlign.right || TextAlign.end => Alignment.centerRight,
           TextAlign.center => Alignment.center,
           _ => Alignment.centerLeft,
         },
-        child: row,
+        child: Directionality(textDirection: TextDirection.ltr, child: row),
       ),
     );
   }
@@ -153,9 +155,13 @@ class _RollingChar extends StatelessWidget {
               child: child,
               builder: (_, kid) {
                 final t = animation.value;
+                final rush = math.sin(t.clamp(0.0, 1.0) * math.pi);
                 return Opacity(
-                  opacity: t.clamp(0.0, 1.0),
-                  child: Transform.translate(offset: Offset(0, from * line * (1 - t)), child: kid),
+                  opacity: (t * t).clamp(0.0, 1.0),
+                  child: Transform.translate(
+                    offset: Offset(0, from * line * (1 - t)),
+                    child: Transform.scale(scaleX: 1 - 0.04 * rush, scaleY: 1 + 0.14 * rush, child: kid),
+                  ),
                 );
               },
             );

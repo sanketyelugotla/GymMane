@@ -18,10 +18,13 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
   <img alt="License GPLv3" src="https://img.shields.io/badge/Code-GPLv3-C2410C?style=flat&logo=gnu&logoColor=white" />
   <img alt="Art CC BY-SA 4.0" src="https://img.shields.io/badge/Art-CC%20BY--SA%204.0-8A6B41?style=flat&logo=creativecommons&logoColor=white" />
   <a href="https://github.com/InlitX/GymMane/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/InlitX/GymMane?style=flat&color=D9A184&labelColor=181717&logo=github" /></a>
+  <a href="https://github.com/InlitX/GymMane/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/InlitX/GymMane/total?style=flat&color=D9A184&labelColor=181717&logo=github&label=downloads" /></a>
 </p>
 
 <p>
-  <a href="https://trendshift.io/repositories/107197?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-107197" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/107197/daily?language=Dart" alt="InlitX%2FGymMane | Trendshift" width="250" height="55"/></a>
+  <a href="https://trendshift.io/repositories/107197?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-107197" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/107197" alt="InlitX%2FGymMane | Trendshift" width="250" height="55"/></a>
+  <br/>
+  <a href="https://ko-fi.com/inlitx"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi" height="34" /></a>
 </p>
 
 <a href="https://f-droid.org/packages/com.gymmane.app/"><img alt="Get it on F-Droid" src="docs/badges/get-it-on-fdroid.png" height="60" /></a>
@@ -39,13 +42,14 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 <br/>
 <br/>
 
-<img src="docs/screenshots/store/en/01-hero.jpg" width="250" alt="Lift. Log it. Grow." />
-<img src="docs/screenshots/store/en/02-train.jpg" width="250" alt="Tap the muscle, get the session" />
-<img src="docs/screenshots/store/en/03-rest.jpg" width="250" alt="Tick the set, rest rings itself" />
+<img src="docs/screenshots/store/en/01-hero.jpg" width="196" alt="Lift. Log it. Grow." />
+<img src="docs/screenshots/store/en/02-train.jpg" width="196" alt="Tap the muscle, get the session" />
+<img src="docs/screenshots/store/en/03-rest.jpg" width="196" alt="Tick the set, rest rings itself" />
+<img src="docs/screenshots/store/en/04-progress.jpg" width="196" alt="Progress from your own sets" />
 
-<img src="docs/screenshots/store/en/04-progress.jpg" width="250" alt="Progress from your own sets" />
-<img src="docs/screenshots/store/en/05-library.jpg" width="250" alt="500+ exercises with animations" />
-<img src="docs/screenshots/store/en/06-privacy.jpg" width="250" alt="No account. No internet. No smoke." />
+<img src="docs/screenshots/store/en/05-library.jpg" width="196" alt="500+ exercises with animations" />
+<img src="docs/screenshots/store/en/10-nutrition.jpg" width="196" alt="What you eat, at a glance" />
+<img src="docs/screenshots/store/en/06-privacy.jpg" width="196" alt="No account. No internet. No smoke." />
 
 <details>
 <summary><sub><b>Plain screenshots</b>, every screen straight off the phone</sub></summary>
@@ -85,28 +89,26 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 
 ### Training
 
-- **Body map**, front and back: tap what you want to train
-- Reps, weight and a **rest timer** with your own alarm sound
-- **Set types** (warm-up, working, drop set, to failure) and RPE or RIR
-- **Supersets**: chain an exercise to the next one and skip the rest
-- **Plates per side**, worked out from the kit you own
-- **Routines** you can group, duplicate and schedule, plus ready-made plans
-- A **live notification** with the rest countdown, and a session that
-  survives a reboot
+- Tap the muscles on a **body map** and get a session
+- Reps, weight and a **rest timer** with your own sound
+- Warm-up, drop, failure, rest-pause and cluster sets, with RPE or RIR
+- **Supersets** and **plates per side**
+- **Routines**, weekly plans and rotations, with days off that keep your streak
+- **Progression** per exercise, **deload weeks** and light sessions
+- A **voice** that guides your rest (beta)
 
 </td>
 <td width="50%" valign="top">
 
 ### Progress
 
-- Volume, streak, weekly goal and **PRs**, all from your own sets
-- An **activity heatmap**, your week rhythm and all-time totals
-- **Strength curves** with estimated 1RM, and your muscle split
-- **Progress photos** on a timeline, or the same timeline drawn as a
-  muscle map
-- Bodyweight and **ten body measurements**, each with its own curve
-- A **profile** with levels and **20 medals**
-- Put your workout on a photo as a **sticker** and share it
+- Volume, streaks, weekly goal and **records** for every rep range
+- **Strength curves** with estimated 1RM and strength per bodyweight
+- An **activity heatmap** and a muscle map of what you trained
+- **Your month, recapped**, as a story and a card to share
+- **Progress photos** on a timeline
+- Bodyweight, **ten body measurements**, steps, sleep and heart rate
+- Levels, **medals** and a sticker to share your workout
 
 </td>
 </tr>
@@ -115,59 +117,85 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 
 ### Exercises and tools
 
-- **500+ exercises** with animations and step-by-step instructions
-- Filters by muscle, equipment and level, and **your own exercises**
-- Swap the art of any exercise for **your own photo, GIF or video**
-- **Places**: say what kit you have and only get offered what fits
-- A **training journal** on a calendar, with photos and video
-- **Six calculators**: 1RM, plates, BMI, calories and macros, body fat,
-  warm-up
-- **Five widgets**: today, this week, activity, stats and muscle map
+- **500+ exercises** with animations and instructions
+- Browse by muscle, equipment or level, or add **your own**
+- Use **your own photo, GIF or video** for any exercise
+- **Places**: tell it your kit and it only suggests what fits
+- A **training journal** with photos and video
+- Twelve **calculators**, five **widgets** and an **NFC sticker** that opens today's workout
 
 </td>
 <td width="50%" valign="top">
 
 ### Your data
 
-- Export to **CSV** or a full **ZIP backup**, media included, and import
-  it back
-- Bring your history from **Hevy**, **Strong**, **Lyfta**, **FitNotes**,
-  **openGym** or any CSV
-- **Routine with AI**: export your list, paste it anywhere, import the
-  answer
-- No account, no ads, no analytics and no **internet permission**
-- Photos, videos and notes stay in the app's own storage
-- **16 languages**, light and dark themes, kg or lb
+- **CSV** export and a full **ZIP backup**
+- Import from **Hevy**, **Strong**, **Lyfta**, **Liftosaur**, **JEFIT**, **StrongLifts**, **FitNotes** or **openGym**
+- **Health Connect** in and out, and workouts to **Strava** as a `.fit` file
+- No account, no ads, no analytics, no **internet permission**
+- **22 languages**, light and dark, kg or lb
 - Delete everything in one tap
 
 </td>
 </tr>
 </table>
 
+## Nutrition (beta)
+
+Calories and macros against your goal, 500+ foods with photos, your own foods
+and dishes, water, supplements with dose and stock, meal plans and meal prep.
+**Ask any AI for a meal**, paste its answer and GymMane turns it into real
+food, with nothing sent from the app. No scanner and no online database. Don't
+need it? Turn it off in **Settings › Beta**.
+
+Want to scan barcodes? [GymMane Scanner](https://github.com/KingMezzo/GymMane-Scanner)
+is a separate community app (MIT) that looks the product up and sends it to
+GymMane as a new food.
+
 ## Download
 
 Get it from F-Droid, IzzyOnDroid, OpenAPK, Obtainium or the
-[GitHub releases](https://github.com/InlitX/GymMane/releases/latest). On GitHub,
-take the `arm64-v8a` APK if you're not sure which one you need.
+[GitHub releases](https://github.com/InlitX/GymMane/releases/latest). Not sure
+which APK? Take `arm64-v8a`.
 
 | Platform | Status |
 |---|---|
 | Android 7.0+ | Supported |
-| Wear OS 3+ | In progress |
+| Web, self-hosted | Supported, see [SELFHOST.md](SELFHOST.md) |
+| Wear OS 3+ | Beta, see [WEAR.md](WEAR.md) |
 | iOS 15+ | In progress |
-| Desktop | Planned |
+
+### Self-hosted
+
+The full app also runs in the browser from your own server, laid out for big
+screens, with your data in one folder on that machine:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/InlitX/GymMane/main/compose.yaml
+docker compose up -d
+```
+
+No Docker? There are one-line installers for Linux, macOS, Windows and
+Proxmox VE, a template for Unraid and a compose file you can paste into
+Synology, QNAP, TrueNAS, CasaOS or Portainer. Everything, including syncing
+with the phone through Syncthing, is in [SELFHOST.md](SELFHOST.md).
+
+### MCP server
+
+Want an AI app on your computer to read your training log? A small read-only
+MCP server reads your synced backups, see [MCP.md](MCP.md).
 
 ## Privacy
 
-No account, no ads and no analytics. GymMane doesn't even have the internet
-permission, so your training stays on your phone. The permissions it does ask
-for are for the rest timer, its notification and the widgets.
+GymMane doesn't have the internet permission, so your training never leaves
+your phone. The permissions it asks for are for the rest timer, its
+notification and the widgets.
 
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. For anything big, open an
-issue first. Translations are plain files in [lib/l10n](lib/l10n), and
-**TRANSLATING.md** explains how to add one.
+issue first. Want to translate? Edit your language's file and send a pull
+request, [TRANSLATING.md](TRANSLATING.md) shows how.
 
 ```bash
 git clone https://github.com/InlitX/GymMane.git
@@ -208,11 +236,14 @@ report helps a lot. If you want to buy me a coffee:
 
 ## License
 
-The code is [GPL-3.0](LICENSE). The exercise art comes from
-[Workout Guide](https://github.com/bryllim/workout-guide) by Bryl Lim, based on
-[Everkinetic](https://github.com/everkinetic/data), and is
+The code is [GPL-3.0](LICENSE), with one [additional term](ADDITIONAL_TERMS.md)
+under its section 7(b): works based on GymMane must credit it as "Based on
+GymMane by InlitX". The exercise art comes from
+[Workout Guide](https://github.com/bryllim/workout-guide) by Bryl Lim and from
+[Everkinetic](https://github.com/everkinetic/data), the drawings Workout Guide
+builds on, and is
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The fonts use
-the SIL Open Font License. **CREDITS.md** has the details.
+the SIL Open Font License. [CREDITS.md](CREDITS.md) has the details.
 
 ## Star history
 

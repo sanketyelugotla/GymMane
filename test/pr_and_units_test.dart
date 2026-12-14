@@ -204,7 +204,7 @@ void main() {
 
     test('picking the app default clears the override', () {
       fit.setExerciseUnits(bench, 'lb');
-      fit.setExerciseUnits(bench, null);
+      fit.setExerciseUnits(bench, fit.units);
       expect(fit.hasOwnUnits(bench), isFalse);
       fit.setExerciseUnits(bench, 'kg');
       expect(fit.hasOwnUnits(bench), isFalse, reason: 'same as the app setting is no override');

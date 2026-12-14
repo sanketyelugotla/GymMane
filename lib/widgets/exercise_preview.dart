@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,21 +13,28 @@ import '../theme/app_theme.dart';
 import 'exercise_media.dart';
 import 'glass.dart';
 import 'shimmer.dart';
+import 'svg_icon.dart';
 import 'ui_kit.dart';
+import 'local_image.dart';
 
-Future<void> showExercisePreview(BuildContext context, Exercise ex, {bool suggestions = false}) {
+Future<void> showExercisePreview(BuildContext context, Exercise ex,
+    {bool suggestions = false, bool details = false, ValueGetter<bool>? added, VoidCallback? onAdd}) {
   HapticFeedback.selectionClick();
+  FocusManager.instance.primaryFocus?.unfocus();
   return showAppDialog<void>(
     context: context,
-    builder: (_) => _ExercisePreview(ex: ex, suggestions: suggestions),
+    builder: (_) => _ExercisePreview(ex: ex, suggestions: suggestions, details: details, added: added, onAdd: onAdd),
   );
 }
 
 class _ExercisePreview extends StatefulWidget {
-  const _ExercisePreview({required this.ex, required this.suggestions});
+  const _ExercisePreview({required this.ex, required this.suggestions, this.details = false, this.added, this.onAdd});
 
   final Exercise ex;
   final bool suggestions;
+  final bool details;
+  final ValueGetter<bool>? added;
+  final VoidCallback? onAdd;
 
   @override
   State<_ExercisePreview> createState() => _ExercisePreviewState();
@@ -48,7 +54,7 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
   }
 
   Future<void> _load(String path) async {
-    final c = VideoPlayerController.file(File(path));
+    final c = localVideo(path, options: VideoPlayerOptions(mixWithOthers: true));
     setState(() => _video = c);
     try {
       await c.initialize();
@@ -83,7 +89,8 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
     final pad = MediaQuery.viewPaddingOf(context);
     final steps = fit.activeExerciseSteps(ex);
     final video = _video;
-    return Padding(
+    return Center(
+      child: Padding(
       padding: EdgeInsets.fromLTRB(16, pad.top + 24, 16, pad.bottom + 24),
       child: Material(
         color: gc.bgRaised,
@@ -95,9 +102,10 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
         child: AnimatedBuilder(
           animation: fit,
           builder: (context, _) => Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
+              Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
                   child: Column(
@@ -108,14 +116,28 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
                             ? ExerciseMedia(ex: ex, height: 250, radius: 20, live: true, bordered: false)
                             : _VideoStage(controller: video),
                         Positioned(
-                          top: 10,
-                          right: 10,
-                          child: RoundAction(
+                          top: 14,
+                          left: widget.onAdd == null ? null : 14,
+                          right: widget.onAdd == null ? 14 : null,
+                          child: Semantics(
+                            button: true,
                             label: MaterialLocalizations.of(context).closeButtonLabel,
-                            onTap: () => Navigator.of(context).pop(),
-                            child: Icon(PhosphorIconsBold.x, size: 15, color: gc.text),
+                            child: Pressable(
+                              onTap: () => Navigator.of(context).pop(),
+                              scale: 0.9,
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(PhosphorIconsBold.x, size: 14, color: Colors.white),
+                              ),
+                            ),
                           ),
                         ),
+                        if (widget.onAdd != null) Positioned(top: 14, right: 14, child: _addButton(gc)),
                       ]),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
@@ -159,10 +181,27 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
                 ),
               ),
               if (widget.suggestions) _suggestRow(gc),
+              if (widget.details) _detailsRow(gc),
             ],
           ),
         ),
       ),
+      ),
+    );
+  }
+
+  Widget _addButton(GymColors gc) {
+    final on = widget.added?.call() ?? false;
+    return RoundAction(
+      label: on ? t.removeFromRoutine : t.addToRoutine,
+      filled: on,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onAdd!();
+      },
+      child: on
+          ? SvgPathIcon(Ic.checkBold, size: 14, color: gc.onEmber)
+          : Icon(PhosphorIconsBold.plus, size: 15, color: gc.text),
     );
   }
 
@@ -183,12 +222,32 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
         ),
       );
 
+  Widget _detailsRow(GymColors gc) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          Navigator.of(context).pop();
+          fit.openExercise(ex.id);
+        },
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: gc.border))),
+          child: Row(children: [
+            Icon(PhosphorIconsRegular.slidersHorizontal, size: 18, color: gc.textSecondary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(t.openExerciseSettings, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
+            ),
+            Icon(PhosphorIconsBold.caretRight, size: 13, color: gc.textTertiary),
+          ]),
+        ),
+      );
+
   Widget _meta(GymColors gc, String label, String value) => Flexible(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label.toUpperCase(),
-                style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.3)),
+                style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
             const SizedBox(height: 5),
             Text(value,
                 maxLines: 2,

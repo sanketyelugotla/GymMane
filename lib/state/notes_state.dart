@@ -3,13 +3,15 @@ part of 'fit_state.dart';
 mixin NotesState on FitCore, LibraryState {
   NoteKind? noteFilter;
   String noteScope = '';
+  String noteFolderScope = '';
+  String noteDraftFolder = '';
   String? editingNoteId;
   String noteDraftExercise = '';
   DateTime noteDraftDate = DateTime.now();
   NoteKind noteDraftKind = NoteKind.note;
   bool notesAllView = false;
-  DateTime noteMonth = DateTime(DateTime.now().year, DateTime.now().month);
-  DateTime noteDay = _dayKey(DateTime.now());
+  DateTime noteMonth = DateTime(todayDate().year, todayDate().month);
+  DateTime noteDay = todayDate();
   int _noteSeq = 0;
 
   int _noteRank(GymNote n) => n.date.millisecondsSinceEpoch;
@@ -36,8 +38,68 @@ mixin NotesState on FitCore, LibraryState {
 
   GymNote? get editingNote => noteById(editingNoteId);
 
-  List<GymNote> get notesInScope =>
-      noteScope.isEmpty ? notesSorted : notesFor(noteScope);
+  List<GymNote> get notesInScope {
+    final base = noteScope.isEmpty ? notesSorted : notesFor(noteScope);
+    return noteFolderScope.isEmpty ? base : base.where((n) => n.folder == noteFolderScope).toList();
+  }
+
+  NoteFolder? noteFolderById(String id) {
+    for (final f in noteFolders) {
+      if (f.id == id) return f;
+    }
+    return null;
+  }
+
+  NoteFolder? get openFolder => noteFolderById(noteFolderScope);
+
+  List<GymNote> notesInFolder(String id) => notesSorted.where((n) => n.folder == id).toList();
+
+  String addNoteFolder(String name, int color) {
+    var id = 'f${DateTime.now().microsecondsSinceEpoch}';
+    while (noteFolderById(id) != null) {
+      id = '${id}x';
+    }
+    noteFolders.add(NoteFolder(id: id, name: name.trim(), color: color));
+    _persist();
+    notifyListeners();
+    return id;
+  }
+
+  void editNoteFolder(String id, {String? name, int? color}) {
+    final f = noteFolderById(id);
+    if (f == null) return;
+    if (name != null && name.trim().isNotEmpty) f.name = name.trim();
+    if (color != null) f.color = color;
+    _persist();
+    notifyListeners();
+  }
+
+  void deleteNoteFolder(String id) {
+    if (noteFolderById(id) == null) return;
+    noteFolders.removeWhere((f) => f.id == id);
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i].folder == id) notes[i] = notes[i].copyWith(folder: '');
+    }
+    if (noteFolderScope == id) noteFolderScope = '';
+    _persist();
+    notifyListeners();
+  }
+
+  void moveNoteToFolder(String noteId, String folder) {
+    final i = notes.indexWhere((n) => n.id == noteId);
+    if (i < 0 || notes[i].folder == folder) return;
+    notes[i] = notes[i].copyWith(folder: folder);
+    _persist();
+    notifyListeners();
+  }
+
+  void openNoteFolder(String id) {
+    if (noteFolderById(id) == null) return;
+    noteFolderScope = id;
+    noteFilter = null;
+    notesAllView = true;
+    notifyListeners();
+  }
 
   List<GymNote> get notesFiltered {
     final scoped = notesInScope;
@@ -106,6 +168,9 @@ mixin NotesState on FitCore, LibraryState {
     required NoteKind kind,
     required String text,
     List<String> media = const [],
+    bool? pinned,
+    String? folder,
+    List<NoteLink> links = const [],
   }) {
     final body = text.trim();
     if (body.isEmpty) return;
@@ -121,6 +186,9 @@ mixin NotesState on FitCore, LibraryState {
         text: body,
         media: [...media],
         createdAt: DateTime.now(),
+        pinned: (pinned ?? false) && exerciseId.isNotEmpty,
+        folder: folder ?? '',
+        links: [...links],
       ));
     } else {
       final old = notes[index];
@@ -133,12 +201,39 @@ mixin NotesState on FitCore, LibraryState {
         kind: kind,
         text: body,
         media: [...media],
+        pinned: exerciseId.isEmpty ? false : pinned,
+        folder: folder,
+        links: [...links],
       );
     }
     noteDay = day;
     noteMonth = DateTime(day.year, day.month);
     _persist();
     notifyListeners();
+  }
+
+  void setNotePinned(String id, bool on) {
+    final index = notes.indexWhere((n) => n.id == id);
+    if (index < 0 || notes[index].pinned == on || notes[index].exerciseId.isEmpty) return;
+    notes[index] = notes[index].copyWith(pinned: on);
+    _persist();
+    notifyListeners();
+  }
+
+  List<GymNote> workoutNotesFor(String exerciseId) {
+    if (exerciseId.isEmpty) return const [];
+    final today = todayDate();
+    final mine = notesFor(exerciseId);
+    DateTime? lastDone;
+    for (final s in sessions) {
+      final day = _dayKey(s.day);
+      if (!day.isBefore(today) || !s.exercises.any((e) => e.id == exerciseId)) continue;
+      if (lastDone == null || day.isAfter(lastDone)) lastDone = day;
+    }
+    final since = lastDone ?? today.subtract(const Duration(days: 30));
+    final next = mine.where((n) =>
+        !n.pinned && n.kind == NoteKind.plan && !n.date.isBefore(since));
+    return [...mine.where((n) => n.pinned), ...next.take(1)];
   }
 
   void deleteNote(String id) {
@@ -154,15 +249,21 @@ mixin NotesState on FitCore, LibraryState {
 
   void goNotes({String exerciseId = '', bool all = false}) {
     noteScope = exerciseId;
+    noteFolderScope = '';
     noteFilter = null;
     notesAllView = all;
-    noteDay = _dayKey(DateTime.now());
+    noteDay = todayDate();
     noteMonth = DateTime(noteDay.year, noteDay.month);
     pushRoute('notes');
   }
 
   void backFromNotes() {
-    if (notesAllView) {
+    if (noteFolderScope.isNotEmpty) {
+      noteFolderScope = '';
+      notifyListeners();
+      return;
+    }
+    if (notesAllView && noteScope.isEmpty) {
       notesAllView = false;
       notifyListeners();
       return;
@@ -176,6 +277,7 @@ mixin NotesState on FitCore, LibraryState {
     noteDraftExercise = existing?.exerciseId ?? exerciseId;
     noteDraftDate = existing?.date ?? _dayKey(date ?? DateTime.now());
     noteDraftKind = existing?.kind ?? kind ?? NoteKind.note;
+    noteDraftFolder = existing?.folder ?? noteFolderScope;
     pushRoute('note-edit');
   }
 
