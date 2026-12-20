@@ -11690,6 +11690,18 @@ abstract class AppLocalizations {
   /// **'Average and peak heart rate of each workout, from whatever watch recorded it'**
   String get healthLinkHeartHint;
 
+  /// No description provided for @healthLinkWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts from your watch'**
+  String get healthLinkWorkouts;
+
+  /// No description provided for @healthLinkWorkoutsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs, rides, swims and sports from the last 30 days. Never doubles one you logged here.'**
+  String get healthLinkWorkoutsHint;
+
   /// No description provided for @healthLinkWeight.
   ///
   /// In en, this message translates to:
@@ -17587,6 +17599,1368 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Anything you log before this time (workouts, meals, water) counts for the day before. Handy if you go to bed late.'**
   String get dayStartHint;
+
+  /// No description provided for @voiceLangLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice language'**
+  String get voiceLangLabel;
+
+  /// No description provided for @voiceLangSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the app'**
+  String get voiceLangSame;
+
+  /// No description provided for @voiceLangHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It can differ from the app\'s'**
+  String get voiceLangHint;
+
+  /// No description provided for @platesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Plates at {gym}'**
+  String platesFrom(String gym);
+
+  /// No description provided for @platesStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard plates'**
+  String get platesStandard;
+
+  /// No description provided for @platesSetYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Set yours'**
+  String get platesSetYours;
+
+  /// No description provided for @progScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Set scheme'**
+  String get progScheme;
+
+  /// No description provided for @progSchemeStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get progSchemeStraight;
+
+  /// No description provided for @progSchemeTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top set'**
+  String get progSchemeTop;
+
+  /// No description provided for @progSchemePyramid.
+  ///
+  /// In en, this message translates to:
+  /// **'Pyramid'**
+  String get progSchemePyramid;
+
+  /// No description provided for @progSchemeTopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One heavy set, then lighter ones. The heavy one decides when to go up.'**
+  String get progSchemeTopHint;
+
+  /// No description provided for @progSchemePyramidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each set lighter with 2 more reps. The first one decides when to go up.'**
+  String get progSchemePyramidHint;
+
+  /// No description provided for @progSchemeDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter sets'**
+  String get progSchemeDrop;
+
+  /// No description provided for @progSchemeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time'**
+  String get progSchemeNext;
+
+  /// No description provided for @shareInstagramStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Share to your Instagram story'**
+  String get shareInstagramStory;
+
+  /// No description provided for @progWave.
+  ///
+  /// In en, this message translates to:
+  /// **'5/3/1'**
+  String get progWave;
+
+  /// No description provided for @progWaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'4 weeks: 5s, 3s, 5/3/1 and a light one, on a training max. Hit the last set and it goes up.'**
+  String get progWaveHint;
+
+  /// No description provided for @progWaveTm.
+  ///
+  /// In en, this message translates to:
+  /// **'Training max'**
+  String get progWaveTm;
+
+  /// No description provided for @progWaveStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Up each cycle'**
+  String get progWaveStep;
+
+  /// No description provided for @progWaveExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Light extra sets'**
+  String get progWaveExtra;
+
+  /// No description provided for @progWaveFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed it? Lower by'**
+  String get progWaveFail;
+
+  /// No description provided for @progWaveWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {n} of 4'**
+  String progWaveWeek(int n);
+
+  /// No description provided for @progWaveNoTm.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your training max to start: about 90 % of your best single.'**
+  String get progWaveNoTm;
+
+  /// No description provided for @nextWave.
+  ///
+  /// In en, this message translates to:
+  /// **'week {n} of 4 · last set, all you can'**
+  String nextWave(int n);
+
+  /// No description provided for @nextWaveLight.
+  ///
+  /// In en, this message translates to:
+  /// **'light week: the cycle closes here'**
+  String get nextWaveLight;
+
+  /// No description provided for @repOfN.
+  ///
+  /// In en, this message translates to:
+  /// **'Rep {n} of {total}'**
+  String repOfN(int n, int total);
+
+  /// No description provided for @repHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold each rep'**
+  String get repHold;
+
+  /// No description provided for @repHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For rehab and control'**
+  String get repHoldHint;
+
+  /// No description provided for @repHoldOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts every hold for you'**
+  String get repHoldOn;
+
+  /// No description provided for @startRepHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Start · {reps} × {s} s'**
+  String startRepHold(int reps, int s);
+
+  /// No description provided for @rampUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your automatic warm-ups use it'**
+  String get rampUsed;
+
+  /// No description provided for @rampAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add step'**
+  String get rampAdd;
+
+  /// No description provided for @rampStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up step {n}'**
+  String rampStep(int n);
+
+  /// No description provided for @rampPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Of your working weight'**
+  String get rampPct;
+
+  /// No description provided for @rampReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get rampReps;
+
+  /// No description provided for @rampRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove step'**
+  String get rampRemove;
+
+  /// No description provided for @rampReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the usual ramp'**
+  String get rampReset;
+
+  /// No description provided for @detailTargetPectoralisMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pectoralis major'**
+  String get detailTargetPectoralisMajor;
+
+  /// No description provided for @detailTargetPectoralisMajorClavicular.
+  ///
+  /// In en, this message translates to:
+  /// **'Pectoralis major (clavicular part)'**
+  String get detailTargetPectoralisMajorClavicular;
+
+  /// No description provided for @detailTargetPectoralisMajorSternocostal.
+  ///
+  /// In en, this message translates to:
+  /// **'Pectoralis major (sternocostal part)'**
+  String get detailTargetPectoralisMajorSternocostal;
+
+  /// No description provided for @detailTargetPectoralisMajorAbdominal.
+  ///
+  /// In en, this message translates to:
+  /// **'Pectoralis major (abdominal part)'**
+  String get detailTargetPectoralisMajorAbdominal;
+
+  /// No description provided for @detailTargetPectoralisMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pectoralis minor'**
+  String get detailTargetPectoralisMinor;
+
+  /// No description provided for @detailTargetDeltoidAnterior.
+  ///
+  /// In en, this message translates to:
+  /// **'Anterior deltoid'**
+  String get detailTargetDeltoidAnterior;
+
+  /// No description provided for @detailTargetDeltoidLateral.
+  ///
+  /// In en, this message translates to:
+  /// **'Lateral deltoid'**
+  String get detailTargetDeltoidLateral;
+
+  /// No description provided for @detailTargetDeltoidPosterior.
+  ///
+  /// In en, this message translates to:
+  /// **'Posterior deltoid'**
+  String get detailTargetDeltoidPosterior;
+
+  /// No description provided for @detailTargetTrapeziusUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper trapezius'**
+  String get detailTargetTrapeziusUpper;
+
+  /// No description provided for @detailTargetTrapeziusMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle trapezius'**
+  String get detailTargetTrapeziusMiddle;
+
+  /// No description provided for @detailTargetTrapeziusLower.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower trapezius'**
+  String get detailTargetTrapeziusLower;
+
+  /// No description provided for @detailTargetSerratusAnterior.
+  ///
+  /// In en, this message translates to:
+  /// **'Serratus anterior'**
+  String get detailTargetSerratusAnterior;
+
+  /// No description provided for @detailTargetRhomboids.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhomboids'**
+  String get detailTargetRhomboids;
+
+  /// No description provided for @detailTargetRhomboidMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhomboid major'**
+  String get detailTargetRhomboidMajor;
+
+  /// No description provided for @detailTargetRhomboidMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhomboid minor'**
+  String get detailTargetRhomboidMinor;
+
+  /// No description provided for @detailTargetLevatorScapulae.
+  ///
+  /// In en, this message translates to:
+  /// **'Levator scapulae'**
+  String get detailTargetLevatorScapulae;
+
+  /// No description provided for @detailTargetLatissimusDorsi.
+  ///
+  /// In en, this message translates to:
+  /// **'Latissimus dorsi'**
+  String get detailTargetLatissimusDorsi;
+
+  /// No description provided for @detailTargetTeresMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Teres major'**
+  String get detailTargetTeresMajor;
+
+  /// No description provided for @detailTargetSupraspinatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Supraspinatus'**
+  String get detailTargetSupraspinatus;
+
+  /// No description provided for @detailTargetInfraspinatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Infraspinatus'**
+  String get detailTargetInfraspinatus;
+
+  /// No description provided for @detailTargetTeresMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Teres minor'**
+  String get detailTargetTeresMinor;
+
+  /// No description provided for @detailTargetSubscapularis.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscapularis'**
+  String get detailTargetSubscapularis;
+
+  /// No description provided for @detailTargetBicepsBrachii.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps brachii'**
+  String get detailTargetBicepsBrachii;
+
+  /// No description provided for @detailTargetBicepsBrachiiLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps brachii (long head)'**
+  String get detailTargetBicepsBrachiiLong;
+
+  /// No description provided for @detailTargetBicepsBrachiiShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps brachii (short head)'**
+  String get detailTargetBicepsBrachiiShort;
+
+  /// No description provided for @detailTargetBrachialis.
+  ///
+  /// In en, this message translates to:
+  /// **'Brachialis'**
+  String get detailTargetBrachialis;
+
+  /// No description provided for @detailTargetBrachioradialis.
+  ///
+  /// In en, this message translates to:
+  /// **'Brachioradialis'**
+  String get detailTargetBrachioradialis;
+
+  /// No description provided for @detailTargetTricepsBrachii.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps brachii'**
+  String get detailTargetTricepsBrachii;
+
+  /// No description provided for @detailTargetTricepsBrachiiLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps brachii (long head)'**
+  String get detailTargetTricepsBrachiiLong;
+
+  /// No description provided for @detailTargetTricepsBrachiiLateral.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps brachii (lateral head)'**
+  String get detailTargetTricepsBrachiiLateral;
+
+  /// No description provided for @detailTargetTricepsBrachiiMedial.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps brachii (medial head)'**
+  String get detailTargetTricepsBrachiiMedial;
+
+  /// No description provided for @detailTargetAnconeus.
+  ///
+  /// In en, this message translates to:
+  /// **'Anconeus'**
+  String get detailTargetAnconeus;
+
+  /// No description provided for @detailTargetForearmPronators.
+  ///
+  /// In en, this message translates to:
+  /// **'Forearm pronators'**
+  String get detailTargetForearmPronators;
+
+  /// No description provided for @detailTargetPronatorTeres.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronator teres'**
+  String get detailTargetPronatorTeres;
+
+  /// No description provided for @detailTargetPronatorQuadratus.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronator quadratus'**
+  String get detailTargetPronatorQuadratus;
+
+  /// No description provided for @detailTargetForearmSupinators.
+  ///
+  /// In en, this message translates to:
+  /// **'Forearm supinators'**
+  String get detailTargetForearmSupinators;
+
+  /// No description provided for @detailTargetSupinator.
+  ///
+  /// In en, this message translates to:
+  /// **'Supinator'**
+  String get detailTargetSupinator;
+
+  /// No description provided for @detailTargetWristFlexors.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist flexors'**
+  String get detailTargetWristFlexors;
+
+  /// No description provided for @detailTargetFlexorCarpiRadialis.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor carpi radialis'**
+  String get detailTargetFlexorCarpiRadialis;
+
+  /// No description provided for @detailTargetFlexorCarpiUlnaris.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor carpi ulnaris'**
+  String get detailTargetFlexorCarpiUlnaris;
+
+  /// No description provided for @detailTargetPalmarisLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Palmaris longus'**
+  String get detailTargetPalmarisLongus;
+
+  /// No description provided for @detailTargetWristExtensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist extensors'**
+  String get detailTargetWristExtensors;
+
+  /// No description provided for @detailTargetExtensorCarpiRadialisLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor carpi radialis longus'**
+  String get detailTargetExtensorCarpiRadialisLongus;
+
+  /// No description provided for @detailTargetExtensorCarpiRadialisBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor carpi radialis brevis'**
+  String get detailTargetExtensorCarpiRadialisBrevis;
+
+  /// No description provided for @detailTargetExtensorCarpiUlnaris.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor carpi ulnaris'**
+  String get detailTargetExtensorCarpiUlnaris;
+
+  /// No description provided for @detailTargetExtrinsicFingerFlexors.
+  ///
+  /// In en, this message translates to:
+  /// **'Extrinsic finger flexors'**
+  String get detailTargetExtrinsicFingerFlexors;
+
+  /// No description provided for @detailTargetFlexorDigitorumSuperficialis.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor digitorum superficialis'**
+  String get detailTargetFlexorDigitorumSuperficialis;
+
+  /// No description provided for @detailTargetFlexorDigitorumProfundus.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor digitorum profundus'**
+  String get detailTargetFlexorDigitorumProfundus;
+
+  /// No description provided for @detailTargetFlexorPollicisLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor pollicis longus'**
+  String get detailTargetFlexorPollicisLongus;
+
+  /// No description provided for @detailTargetExtrinsicFingerExtensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Extrinsic finger extensors'**
+  String get detailTargetExtrinsicFingerExtensors;
+
+  /// No description provided for @detailTargetExtensorDigitorum.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor digitorum'**
+  String get detailTargetExtensorDigitorum;
+
+  /// No description provided for @detailTargetExtensorIndicis.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor indicis'**
+  String get detailTargetExtensorIndicis;
+
+  /// No description provided for @detailTargetExtensorDigitiMinimi.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor digiti minimi'**
+  String get detailTargetExtensorDigitiMinimi;
+
+  /// No description provided for @detailTargetExtensorPollicisLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor pollicis longus'**
+  String get detailTargetExtensorPollicisLongus;
+
+  /// No description provided for @detailTargetExtensorPollicisBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor pollicis brevis'**
+  String get detailTargetExtensorPollicisBrevis;
+
+  /// No description provided for @detailTargetThenarMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Thenar muscles'**
+  String get detailTargetThenarMuscles;
+
+  /// No description provided for @detailTargetHypothenarMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Hypothenar muscles'**
+  String get detailTargetHypothenarMuscles;
+
+  /// No description provided for @detailTargetHandInterossei.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand interossei'**
+  String get detailTargetHandInterossei;
+
+  /// No description provided for @detailTargetHandLumbricals.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand lumbricals'**
+  String get detailTargetHandLumbricals;
+
+  /// No description provided for @detailTargetAdductorPollicis.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductor pollicis'**
+  String get detailTargetAdductorPollicis;
+
+  /// No description provided for @detailTargetRectusAbdominis.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectus abdominis'**
+  String get detailTargetRectusAbdominis;
+
+  /// No description provided for @detailTargetAbdominalObliques.
+  ///
+  /// In en, this message translates to:
+  /// **'Abdominal obliques'**
+  String get detailTargetAbdominalObliques;
+
+  /// No description provided for @detailTargetExternalOblique.
+  ///
+  /// In en, this message translates to:
+  /// **'External oblique'**
+  String get detailTargetExternalOblique;
+
+  /// No description provided for @detailTargetInternalOblique.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal oblique'**
+  String get detailTargetInternalOblique;
+
+  /// No description provided for @detailTargetTransversusAbdominis.
+  ///
+  /// In en, this message translates to:
+  /// **'Transversus abdominis'**
+  String get detailTargetTransversusAbdominis;
+
+  /// No description provided for @detailTargetErectorSpinae.
+  ///
+  /// In en, this message translates to:
+  /// **'Erector spinae'**
+  String get detailTargetErectorSpinae;
+
+  /// No description provided for @detailTargetIliocostalis.
+  ///
+  /// In en, this message translates to:
+  /// **'Iliocostalis (erector spinae column)'**
+  String get detailTargetIliocostalis;
+
+  /// No description provided for @detailTargetLongissimus.
+  ///
+  /// In en, this message translates to:
+  /// **'Longissimus (erector spinae column)'**
+  String get detailTargetLongissimus;
+
+  /// No description provided for @detailTargetSpinalis.
+  ///
+  /// In en, this message translates to:
+  /// **'Spinalis (erector spinae column)'**
+  String get detailTargetSpinalis;
+
+  /// No description provided for @detailTargetLumbarMultifidus.
+  ///
+  /// In en, this message translates to:
+  /// **'Lumbar multifidus'**
+  String get detailTargetLumbarMultifidus;
+
+  /// No description provided for @detailTargetSemispinalisThoracis.
+  ///
+  /// In en, this message translates to:
+  /// **'Semispinalis thoracis'**
+  String get detailTargetSemispinalisThoracis;
+
+  /// No description provided for @detailTargetQuadratusLumborum.
+  ///
+  /// In en, this message translates to:
+  /// **'Quadratus lumborum'**
+  String get detailTargetQuadratusLumborum;
+
+  /// No description provided for @detailTargetQuadriceps.
+  ///
+  /// In en, this message translates to:
+  /// **'Quadriceps'**
+  String get detailTargetQuadriceps;
+
+  /// No description provided for @detailTargetVasti.
+  ///
+  /// In en, this message translates to:
+  /// **'Vasti'**
+  String get detailTargetVasti;
+
+  /// No description provided for @detailTargetRectusFemoris.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectus femoris'**
+  String get detailTargetRectusFemoris;
+
+  /// No description provided for @detailTargetVastusLateralis.
+  ///
+  /// In en, this message translates to:
+  /// **'Vastus lateralis'**
+  String get detailTargetVastusLateralis;
+
+  /// No description provided for @detailTargetVastusMedialis.
+  ///
+  /// In en, this message translates to:
+  /// **'Vastus medialis'**
+  String get detailTargetVastusMedialis;
+
+  /// No description provided for @detailTargetVastusIntermedius.
+  ///
+  /// In en, this message translates to:
+  /// **'Vastus intermedius'**
+  String get detailTargetVastusIntermedius;
+
+  /// No description provided for @detailTargetHipExtendingHamstrings.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip-extending hamstrings'**
+  String get detailTargetHipExtendingHamstrings;
+
+  /// No description provided for @detailTargetKneeFlexingHamstrings.
+  ///
+  /// In en, this message translates to:
+  /// **'Knee-flexing hamstrings'**
+  String get detailTargetKneeFlexingHamstrings;
+
+  /// No description provided for @detailTargetBicepsFemorisLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps femoris (long head)'**
+  String get detailTargetBicepsFemorisLong;
+
+  /// No description provided for @detailTargetBicepsFemorisShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps femoris (short head)'**
+  String get detailTargetBicepsFemorisShort;
+
+  /// No description provided for @detailTargetSemitendinosus.
+  ///
+  /// In en, this message translates to:
+  /// **'Semitendinosus'**
+  String get detailTargetSemitendinosus;
+
+  /// No description provided for @detailTargetSemimembranosus.
+  ///
+  /// In en, this message translates to:
+  /// **'Semimembranosus'**
+  String get detailTargetSemimembranosus;
+
+  /// No description provided for @detailTargetGluteusMaximus.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluteus maximus'**
+  String get detailTargetGluteusMaximus;
+
+  /// No description provided for @detailTargetGluteusMedius.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluteus medius'**
+  String get detailTargetGluteusMedius;
+
+  /// No description provided for @detailTargetGluteusMinimus.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluteus minimus'**
+  String get detailTargetGluteusMinimus;
+
+  /// No description provided for @detailTargetGlutealAbductors.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluteal abductors'**
+  String get detailTargetGlutealAbductors;
+
+  /// No description provided for @detailTargetTricepsSurae.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps surae'**
+  String get detailTargetTricepsSurae;
+
+  /// No description provided for @detailTargetGastrocnemiusMedial.
+  ///
+  /// In en, this message translates to:
+  /// **'Gastrocnemius (medial head)'**
+  String get detailTargetGastrocnemiusMedial;
+
+  /// No description provided for @detailTargetGastrocnemiusLateral.
+  ///
+  /// In en, this message translates to:
+  /// **'Gastrocnemius (lateral head)'**
+  String get detailTargetGastrocnemiusLateral;
+
+  /// No description provided for @detailTargetSoleus.
+  ///
+  /// In en, this message translates to:
+  /// **'Soleus'**
+  String get detailTargetSoleus;
+
+  /// No description provided for @detailRegionChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get detailRegionChest;
+
+  /// No description provided for @detailRegionShoulders.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders and upper back'**
+  String get detailRegionShoulders;
+
+  /// No description provided for @detailRegionArms.
+  ///
+  /// In en, this message translates to:
+  /// **'Arms and hands'**
+  String get detailRegionArms;
+
+  /// No description provided for @detailRegionTrunk.
+  ///
+  /// In en, this message translates to:
+  /// **'Trunk and spine'**
+  String get detailRegionTrunk;
+
+  /// No description provided for @detailRegionLegs.
+  ///
+  /// In en, this message translates to:
+  /// **'Glutes and legs'**
+  String get detailRegionLegs;
+
+  /// No description provided for @detailTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles in detail'**
+  String get detailTargets;
+
+  /// No description provided for @detailSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles in detail'**
+  String get detailSets;
+
+  /// No description provided for @detailEmptySelection.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get detailEmptySelection;
+
+  /// No description provided for @detailSearchTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Search muscles'**
+  String get detailSearchTargets;
+
+  /// No description provided for @detailClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get detailClear;
+
+  /// No description provided for @detailReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default'**
+  String get detailReset;
+
+  /// No description provided for @detailCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own label'**
+  String get detailCreate;
+
+  /// No description provided for @detailLabelName.
+  ///
+  /// In en, this message translates to:
+  /// **'New label'**
+  String get detailLabelName;
+
+  /// No description provided for @detailDuplicateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is already in use'**
+  String get detailDuplicateLabel;
+
+  /// No description provided for @detailUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed label'**
+  String get detailUnavailable;
+
+  /// No description provided for @detailExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'A set counts for every muscle it works.'**
+  String get detailExplain;
+
+  /// No description provided for @detailAnatomy.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles'**
+  String get detailAnatomy;
+
+  /// No description provided for @detailGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get detailGroups;
+
+  /// No description provided for @detailCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Your labels'**
+  String get detailCustom;
+
+  /// No description provided for @detailNoSets.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets in this period yet'**
+  String get detailNoSets;
+
+  /// No description provided for @detailNoAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your exercises to sort these sets'**
+  String get detailNoAssigned;
+
+  /// No description provided for @detailShowZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Show untrained ones'**
+  String get detailShowZero;
+
+  /// No description provided for @detailZero.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets'**
+  String get detailZero;
+
+  /// No description provided for @detailTargetNeckFlexors.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck flexors'**
+  String get detailTargetNeckFlexors;
+
+  /// No description provided for @detailTargetNeckExtensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck extensors'**
+  String get detailTargetNeckExtensors;
+
+  /// No description provided for @detailTargetNeckLateralFlexors.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck lateral flexors'**
+  String get detailTargetNeckLateralFlexors;
+
+  /// No description provided for @detailTargetSternocleidomastoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Sternocleidomastoid'**
+  String get detailTargetSternocleidomastoid;
+
+  /// No description provided for @detailTargetScaleneAnterior.
+  ///
+  /// In en, this message translates to:
+  /// **'Anterior scalene'**
+  String get detailTargetScaleneAnterior;
+
+  /// No description provided for @detailTargetScaleneMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle scalene'**
+  String get detailTargetScaleneMiddle;
+
+  /// No description provided for @detailTargetScalenePosterior.
+  ///
+  /// In en, this message translates to:
+  /// **'Posterior scalene'**
+  String get detailTargetScalenePosterior;
+
+  /// No description provided for @detailTargetLongusColli.
+  ///
+  /// In en, this message translates to:
+  /// **'Longus colli'**
+  String get detailTargetLongusColli;
+
+  /// No description provided for @detailTargetLongusCapitis.
+  ///
+  /// In en, this message translates to:
+  /// **'Longus capitis'**
+  String get detailTargetLongusCapitis;
+
+  /// No description provided for @detailTargetSpleniusCapitis.
+  ///
+  /// In en, this message translates to:
+  /// **'Splenius capitis'**
+  String get detailTargetSpleniusCapitis;
+
+  /// No description provided for @detailTargetSpleniusCervicis.
+  ///
+  /// In en, this message translates to:
+  /// **'Splenius cervicis'**
+  String get detailTargetSpleniusCervicis;
+
+  /// No description provided for @detailTargetSemispinalisCapitis.
+  ///
+  /// In en, this message translates to:
+  /// **'Semispinalis capitis'**
+  String get detailTargetSemispinalisCapitis;
+
+  /// No description provided for @detailTargetSemispinalisCervicis.
+  ///
+  /// In en, this message translates to:
+  /// **'Semispinalis cervicis'**
+  String get detailTargetSemispinalisCervicis;
+
+  /// No description provided for @detailTargetCervicalMultifidus.
+  ///
+  /// In en, this message translates to:
+  /// **'Cervical multifidus'**
+  String get detailTargetCervicalMultifidus;
+
+  /// No description provided for @detailTargetHipAdductors.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip adductors'**
+  String get detailTargetHipAdductors;
+
+  /// No description provided for @detailTargetAdductorMagnus.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductor magnus'**
+  String get detailTargetAdductorMagnus;
+
+  /// No description provided for @detailTargetAdductorMagnusAdductor.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductor magnus (adductor part)'**
+  String get detailTargetAdductorMagnusAdductor;
+
+  /// No description provided for @detailTargetAdductorMagnusIschiocondylar.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductor magnus (ischiocondylar part)'**
+  String get detailTargetAdductorMagnusIschiocondylar;
+
+  /// No description provided for @detailTargetAdductorLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductor longus'**
+  String get detailTargetAdductorLongus;
+
+  /// No description provided for @detailTargetAdductorBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductor brevis'**
+  String get detailTargetAdductorBrevis;
+
+  /// No description provided for @detailTargetGracilis.
+  ///
+  /// In en, this message translates to:
+  /// **'Gracilis'**
+  String get detailTargetGracilis;
+
+  /// No description provided for @detailTargetPectineus.
+  ///
+  /// In en, this message translates to:
+  /// **'Pectineus'**
+  String get detailTargetPectineus;
+
+  /// No description provided for @detailTargetHipFlexors.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip flexors'**
+  String get detailTargetHipFlexors;
+
+  /// No description provided for @detailTargetIliopsoas.
+  ///
+  /// In en, this message translates to:
+  /// **'Iliopsoas'**
+  String get detailTargetIliopsoas;
+
+  /// No description provided for @detailTargetIliacus.
+  ///
+  /// In en, this message translates to:
+  /// **'Iliacus'**
+  String get detailTargetIliacus;
+
+  /// No description provided for @detailTargetPsoasMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Psoas major'**
+  String get detailTargetPsoasMajor;
+
+  /// No description provided for @detailTargetSartorius.
+  ///
+  /// In en, this message translates to:
+  /// **'Sartorius'**
+  String get detailTargetSartorius;
+
+  /// No description provided for @detailTargetTensorFasciaeLatae.
+  ///
+  /// In en, this message translates to:
+  /// **'Tensor fasciae latae'**
+  String get detailTargetTensorFasciaeLatae;
+
+  /// No description provided for @detailTargetDeepHipRotators.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep hip rotators'**
+  String get detailTargetDeepHipRotators;
+
+  /// No description provided for @detailTargetPiriformis.
+  ///
+  /// In en, this message translates to:
+  /// **'Piriformis'**
+  String get detailTargetPiriformis;
+
+  /// No description provided for @detailTargetObturatorInternus.
+  ///
+  /// In en, this message translates to:
+  /// **'Obturator internus'**
+  String get detailTargetObturatorInternus;
+
+  /// No description provided for @detailTargetObturatorExternus.
+  ///
+  /// In en, this message translates to:
+  /// **'Obturator externus'**
+  String get detailTargetObturatorExternus;
+
+  /// No description provided for @detailTargetGemellusSuperior.
+  ///
+  /// In en, this message translates to:
+  /// **'Superior gemellus'**
+  String get detailTargetGemellusSuperior;
+
+  /// No description provided for @detailTargetGemellusInferior.
+  ///
+  /// In en, this message translates to:
+  /// **'Inferior gemellus'**
+  String get detailTargetGemellusInferior;
+
+  /// No description provided for @detailTargetQuadratusFemoris.
+  ///
+  /// In en, this message translates to:
+  /// **'Quadratus femoris'**
+  String get detailTargetQuadratusFemoris;
+
+  /// No description provided for @detailTargetAnkleDorsiflexors.
+  ///
+  /// In en, this message translates to:
+  /// **'Ankle dorsiflexors'**
+  String get detailTargetAnkleDorsiflexors;
+
+  /// No description provided for @detailTargetLateralFibularis.
+  ///
+  /// In en, this message translates to:
+  /// **'Lateral fibularis muscles'**
+  String get detailTargetLateralFibularis;
+
+  /// No description provided for @detailTargetTibialisAnterior.
+  ///
+  /// In en, this message translates to:
+  /// **'Tibialis anterior'**
+  String get detailTargetTibialisAnterior;
+
+  /// No description provided for @detailTargetTibialisPosterior.
+  ///
+  /// In en, this message translates to:
+  /// **'Tibialis posterior'**
+  String get detailTargetTibialisPosterior;
+
+  /// No description provided for @detailTargetFibularisLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibularis longus'**
+  String get detailTargetFibularisLongus;
+
+  /// No description provided for @detailTargetFibularisBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibularis brevis'**
+  String get detailTargetFibularisBrevis;
+
+  /// No description provided for @detailTargetFibularisTertius.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibularis tertius'**
+  String get detailTargetFibularisTertius;
+
+  /// No description provided for @detailTargetExtrinsicToeFlexors.
+  ///
+  /// In en, this message translates to:
+  /// **'Extrinsic toe flexors'**
+  String get detailTargetExtrinsicToeFlexors;
+
+  /// No description provided for @detailTargetExtrinsicToeExtensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Extrinsic toe extensors'**
+  String get detailTargetExtrinsicToeExtensors;
+
+  /// No description provided for @detailTargetFlexorHallucisLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor hallucis longus'**
+  String get detailTargetFlexorHallucisLongus;
+
+  /// No description provided for @detailTargetFlexorDigitorumLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor digitorum longus'**
+  String get detailTargetFlexorDigitorumLongus;
+
+  /// No description provided for @detailTargetExtensorHallucisLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor hallucis longus'**
+  String get detailTargetExtensorHallucisLongus;
+
+  /// No description provided for @detailTargetExtensorDigitorumLongus.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor digitorum longus'**
+  String get detailTargetExtensorDigitorumLongus;
+
+  /// No description provided for @detailTargetIntrinsicFootMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Intrinsic foot muscles'**
+  String get detailTargetIntrinsicFootMuscles;
+
+  /// No description provided for @detailTargetAbductorHallucis.
+  ///
+  /// In en, this message translates to:
+  /// **'Abductor hallucis'**
+  String get detailTargetAbductorHallucis;
+
+  /// No description provided for @detailTargetFlexorHallucisBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor hallucis brevis'**
+  String get detailTargetFlexorHallucisBrevis;
+
+  /// No description provided for @detailTargetAdductorHallucis.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductor hallucis'**
+  String get detailTargetAdductorHallucis;
+
+  /// No description provided for @detailTargetAbductorDigitiMinimiFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Abductor digiti minimi (foot)'**
+  String get detailTargetAbductorDigitiMinimiFoot;
+
+  /// No description provided for @detailTargetFlexorDigitiMinimiBrevisFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor digiti minimi brevis (foot)'**
+  String get detailTargetFlexorDigitiMinimiBrevisFoot;
+
+  /// No description provided for @detailTargetFlexorDigitorumBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexor digitorum brevis'**
+  String get detailTargetFlexorDigitorumBrevis;
+
+  /// No description provided for @detailTargetQuadratusPlantae.
+  ///
+  /// In en, this message translates to:
+  /// **'Quadratus plantae'**
+  String get detailTargetQuadratusPlantae;
+
+  /// No description provided for @detailTargetFootLumbricals.
+  ///
+  /// In en, this message translates to:
+  /// **'Foot lumbricals'**
+  String get detailTargetFootLumbricals;
+
+  /// No description provided for @detailTargetPlantarInterossei.
+  ///
+  /// In en, this message translates to:
+  /// **'Plantar interossei'**
+  String get detailTargetPlantarInterossei;
+
+  /// No description provided for @detailTargetDorsalFootInterossei.
+  ///
+  /// In en, this message translates to:
+  /// **'Dorsal foot interossei'**
+  String get detailTargetDorsalFootInterossei;
+
+  /// No description provided for @detailTargetExtensorDigitorumBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor digitorum brevis'**
+  String get detailTargetExtensorDigitorumBrevis;
+
+  /// No description provided for @detailTargetExtensorHallucisBrevis.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensor hallucis brevis'**
+  String get detailTargetExtensorHallucisBrevis;
+
+  /// No description provided for @detailRegionNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get detailRegionNeck;
+
+  /// No description provided for @detailRegionHip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip'**
+  String get detailRegionHip;
+
+  /// No description provided for @detailRegionFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower leg and foot'**
+  String get detailRegionFoot;
+
+  /// No description provided for @detailNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get detailNoMatches;
+
+  /// No description provided for @detailSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get detailSelected;
+
+  /// No description provided for @detailTargetGastrocnemius.
+  ///
+  /// In en, this message translates to:
+  /// **'Gastrocnemius'**
+  String get detailTargetGastrocnemius;
+
+  /// No description provided for @detailManageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename or delete'**
+  String get detailManageLabel;
+
+  /// No description provided for @detailDeleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete label?'**
+  String get detailDeleteLabel;
+
+  /// No description provided for @detailDeleteLabelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is removed from every exercise that uses it. Your workouts stay as they are.'**
+  String detailDeleteLabelBody(String name);
+
+  /// No description provided for @detailCustomName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (yours)'**
+  String detailCustomName(String name);
+
+  /// No description provided for @detailDuplicateName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({index})'**
+  String detailDuplicateName(String name, String index);
+
+  /// No description provided for @detailLabelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Grip, mobility…'**
+  String get detailLabelHint;
+
+  /// No description provided for @detailCreateNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add “{name}”'**
+  String detailCreateNamed(String name);
+
+  /// No description provided for @detailUnclassifiedSets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set has no detail yet.} other{{count} sets have no detail yet.}}'**
+  String detailUnclassifiedSets(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

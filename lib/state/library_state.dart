@@ -234,10 +234,13 @@ mixin LibraryState on FitCore {
 
   List<String> activeExerciseSteps(Exercise ex) => exerciseSteps(ex);
 
-  List<Exercise> similarExercises(Exercise ex, int n) => allExercises
-      .where((e) => e.id != ex.id && e.primary == ex.primary)
-      .take(n)
-      .toList();
+  List<Exercise> similarExercises(Exercise ex, int n) {
+    final all = allExercises;
+    return [...all.skip(kExercises.length).toList().reversed, ...all.take(kExercises.length)]
+        .where((e) => e.id != ex.id && e.primary == ex.primary && !isArchived(e.id))
+        .take(n)
+        .toList();
+  }
 
   String addCustomExercise({
     required String name,
@@ -250,6 +253,7 @@ mixin LibraryState on FitCore {
     List<String> aliases = const [],
     String kind = '',
     String art = '',
+    DetailedMuscleSelection? detail,
   }) {
     final id = 'c${DateTime.now().microsecondsSinceEpoch}-${_customSeq++}';
     customExercises.add(Exercise(
@@ -265,6 +269,7 @@ mixin LibraryState on FitCore {
       aliases: _cleanAliases(name, aliases),
       kind: kExerciseKinds.contains(kind) ? kind : '',
     ));
+    if (detail != null) _detailedMuscles.set(id, detail);
     _persist();
     notifyListeners();
     return id;
@@ -281,6 +286,7 @@ mixin LibraryState on FitCore {
     List<String> secondary = const [],
     List<String>? aliases,
     String? kind,
+    DetailedMuscleSelection? detail,
   }) {
     final i = customExercises.indexWhere((e) => e.id == id);
     if (i < 0 || name.trim().isEmpty) return;
@@ -295,6 +301,7 @@ mixin LibraryState on FitCore {
       aliases: _cleanAliases(name, aliases ?? customExercises[i].aliases),
       kind: kind == null ? null : (kExerciseKinds.contains(kind) ? kind : ''),
     );
+    if (detail != null) _detailedMuscles.set(id, detail);
     modeOverride.remove(id);
     _persist();
     notifyListeners();

@@ -482,6 +482,8 @@ class HomeScreen extends StatelessWidget {
             : free?.$1 ?? focus.title;
     final today = fit.routinesOn(todayDate());
     final done = rest == null && isRoutine && fit.pendingRoutinesOn(todayDate()).isEmpty;
+    final logged = done ? fit.sessionsOn(todayDate()) : const <LoggedSession>[];
+    final doneSession = logged.where((s) => s.routineId == routine!.id).firstOrNull ?? logged.firstOrNull;
     final subtitle = rest != null
         ? [
             t.rotationRestUpNext(fit.routineTitle(rest)),
@@ -502,7 +504,7 @@ class HomeScreen extends StatelessWidget {
           ].join(' · ')
         : free?.$2 ?? t.firstSessionHint;
 
-    return ClipRRect(
+    final card = ClipRRect(
       borderRadius: BorderRadius.circular(26),
       child: Container(
         decoration: BoxDecoration(
@@ -592,6 +594,10 @@ class HomeScreen extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
                     ),
+                    if (doneSession != null) ...[
+                      const SizedBox(width: 4),
+                      Icon(PhosphorIconsBold.caretRight, size: 12, color: gc.textTertiary),
+                    ],
                   ]),
                   const SizedBox(height: 18),
                   Row(children: [
@@ -630,6 +636,8 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+    if (doneSession == null) return card;
+    return Pressable(scale: 0.98, onTap: () => fit.openWorkout(doneSession), child: card);
   }
 
   (String, String) _restDayCopy() {

@@ -1159,6 +1159,47 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return kind != 'cardio' && kind != 'sport' && kind != 'stretch';
   }
 
+  DetailedMuscleStats detailedMuscleStats({required bool week, DateTime? now}) {
+    final today = _dayKey(now ?? DateTime.now());
+    final start = week ? weekStartOf(today) : shiftDays(today, -29);
+    return _remember(('detailedMuscleStats', week), () {
+      final targetsByExercise = <String, List<String>?>{};
+      final exact = <String, int>{};
+      var explicitlyTagged = 0;
+      var groupClassifiedOnly = 0;
+      var unclassified = 0;
+      for (final session in sessions) {
+        final day = session.dayKey;
+        if (day.isBefore(start) || (week && day.isAfter(today))) continue;
+        for (final exercise in session.exercises) {
+          final count = exercise.workingSets.length;
+          if (count == 0) continue;
+          final targets = targetsByExercise.putIfAbsent(exercise.id, () {
+            if (!countsForMuscles(exercise.id)) return null;
+            return detailedTargetsOf(exercise.id).where(_detailedMuscles.resolves).toList();
+          });
+          if (targets == null) continue;
+          if (targets.isEmpty) {
+            unclassified += count;
+          } else if (targets.any((id) => DetailedTarget.byId[id]?.type != DetailedTargetType.group)) {
+            explicitlyTagged += count;
+          } else {
+            groupClassifiedOnly += count;
+          }
+          for (final target in targets) {
+            exact.update(target, (previous) => previous + count, ifAbsent: () => count);
+          }
+        }
+      }
+      return (
+        explicitlyTagged: explicitlyTagged,
+        groupClassifiedOnly: groupClassifiedOnly,
+        unclassified: unclassified,
+        exact: Map<String, int>.unmodifiable(exact),
+      );
+    }, (start, today));
+  }
+
   Map<String, double> muscleSetsOver(int days) {
     final today = todayDate();
     return Map.of(_remember(('setsOver', days), () => _muscleSetsFrom(shiftDays(today, -(days - 1))), today));
@@ -1464,13 +1505,21 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   Set<LoggedExercise> get _lightExercises => _remember('lightEx', () => Set<LoggedExercise>.identity()
     ..addAll([for (final s in sessions) if (s.deload) ...s.exercises]));
 
+  List<({DateTime date, LoggedExercise ex})> _sidedHistory(String id) {
+    final h = exerciseHistory(id);
+    final want = pickSided ?? sessionSided(id);
+    if (want == null) return h;
+    final same = [for (final e in h) if (e.ex.sets.any((s) => s.sided) == want) e];
+    return same.isEmpty ? h : same;
+  }
+
   List<({DateTime date, LoggedExercise ex})> progressHistory(String id) {
     final light = _lightExercises;
-    return [for (final h in exerciseHistory(id)) if (!light.contains(h.ex)) h];
+    return [for (final h in _sidedHistory(id)) if (!light.contains(h.ex)) h];
   }
 
   List<LoggedSet> lastSetsFor(String id, [int nth = 0]) {
-    final h = exerciseHistory(id);
+    final h = _sidedHistory(id);
     if (h.isEmpty) return const [];
     final light = _lightExercises;
     var at = h.indexWhere((e) => !light.contains(e.ex));
@@ -1483,7 +1532,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   String? lastSummaryFor(String id, [int nth = 0]) {
     final sets = lastSetsFor(id, nth);
     if (sets.isEmpty) return null;
-    return setsSummary(sets, id: id);
+    final work = sets.where((s) => s.kind != SetKind.warmup).toList();
+    return setsSummary(work.isEmpty ? sets : work, id: id);
   }
 
   String setsSummary(List<LoggedSet> sets, {String? id}) => sets

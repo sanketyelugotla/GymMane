@@ -40,6 +40,8 @@ existing memory instead of adding a duplicate. If the project's structure change
 | Exercise data / search aliases | `lib/catalog/exercise_catalog.dart` / `exercise_aliases.dart` |
 | Matching names from other apps | `lib/services/exercise_match.dart` |
 | Statistics, PRs | `lib/state/stats_state.dart`, `lib/models/pr.dart` |
+| Progression rules, 5/3/1, warm-up ramp | `lib/models/progression.dart`, `lib/state/workout_state.dart`, `lib/widgets/progression_sheet.dart` |
+| Detailed muscles | `lib/catalog/detailed_muscles.dart`, `lib/state/detailed_muscle_state.dart` |
 | Nutrition | `lib/state/nutrition_state.dart`, `lib/screens/nutrition_screen.dart`, `lib/screens/nutrition/` |
 | Local storage, backup | `lib/services/local_store.dart`, `backup_zip.dart`, `auto_backup.dart` |
 | Importing from other apps | `lib/services/workout_import.dart` and the `*_backup.dart` files |
@@ -73,6 +75,8 @@ data with no error. Change the Dart payload and both native readers together.
   append (do not re-serialize the JSON), run `flutter gen-l10n`, and commit the generated files.
 - A new catalog exercise also needs its text in `catalog_es.dart`, `catalog_ru.dart` and
   `catalog_uk.dart`. Tests enforce it.
+- Weights of one exercise use the `...For(id)` helpers (`weightLabelFor`, `toShownFor`, `fromShownFor`,
+  `weightStepFor`): each exercise can have its own kg or lb. Check new upstream code for this on merges.
 - Keep AGP 8.11.1 and Kotlin 2.2.20 in `android/settings.gradle.kts` when merging upstream.
 
 ## Commands

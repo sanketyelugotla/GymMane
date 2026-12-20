@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../app/desktop.dart';
+import '../catalog/detailed_muscles.dart';
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/pr.dart';
@@ -15,6 +16,7 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/charts.dart';
+import '../widgets/detailed_targets.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/exercise_history_sheet.dart';
@@ -191,6 +193,25 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           _meta(gc, t.equipmentLabel, t.equipment(ex.equipment)),
         ],
       ),
+      if (fit.countsForMuscles(ex.id)) ...[
+        const SizedBox(height: 16),
+        DetailedTargetField(
+          targets: fit.detailedTargetsOf(ex.id),
+          labels: fit.detailedLabels,
+          onTap: () async {
+            final defaults = kDetailedDefaults[ex.id];
+            final selection = await showDetailedTargets(
+              context,
+              targets: fit.detailedTargetsOf(ex.id),
+              defaults: !fit.isCustom(ex.id) && (defaults != null || fit.hasDetailedOverride(ex.id))
+                  ? [for (final target in defaults ?? const <DetailedTarget>[]) target.id]
+                  : null,
+              title: exerciseName(ex),
+            );
+            if (selection != null && context.mounted) fit.setDetailedTargets(ex.id, selection);
+          },
+        ),
+      ],
       const SizedBox(height: 18),
       if (fit.kindOf(ex) == 'stretch') ...[
         _startNowRow(gc, ex),
@@ -445,7 +466,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         ),
         if (!fit.isEachSide(ex.id)) _keepCountingRow(gc, ex.id),
         _holdProgressRow(gc, ex.id),
-      ] else if (mode.isEmpty)
+      ] else if (mode.isEmpty) ...[
         _switchRow(
           gc,
           PhosphorIconsRegular.arrowsLeftRight,
@@ -454,6 +475,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           fit.isSidedReps(ex.id),
           () => fit.toggleSidedReps(ex.id),
         ),
+        _repHoldRow(gc, ex.id),
+      ],
       if (mode == 'cardio') _keepCountingRow(gc, ex.id),
       _restRow(gc, ex.id),
       if (ex.equipment == 'Barbell' || ex.equipment == 'Machine') _barRow(gc, ex),
@@ -513,7 +536,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     final values = [
       (t.restTimer, fit.restFor(ex.id) == 0 ? t.restOff : clockLabel(fit.restFor(ex.id))),
       if (mode.isEmpty)
-        (t.progression, progressKindName(fit.progressRule(ex.id).kind))
+        (t.progression, progressRuleName(fit.progressRule(ex.id)))
       else
         (t.exerciseTypeLabel, _modeName(mode)),
     ];
@@ -602,7 +625,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 SheetTitle(t.exerciseSettings, subtitle: exerciseName(ex)),
                 const SizedBox(height: 14),
                 Flexible(
-                  child: SingleChildScrollView(
+                  child: SheetScroll(
                     child: _group(gc, _settingsRows(sheet, gc, ex)),
                   ),
                 ),
@@ -1298,6 +1321,32 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     );
   }
 
+  Widget _repHoldRow(GymColors gc, String id) {
+    final secs = fit.repHoldFor(id);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(children: [
+        _rowIcon(gc, PhosphorIconsRegular.hourglassMedium, secs > 0),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.repHold, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+            const SizedBox(height: 3),
+            Text(secs > 0 ? t.repHoldOn : t.repHoldHint,
+                style: AppTheme.f(11.5, weight: FontWeight.w500, color: secs > 0 ? gc.accent : gc.textSecondary)),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        StepperControl(
+          value: secs == 0 ? t.restOff : '$secs s',
+          minWidth: 44,
+          btnSize: 30,
+          onDec: () => fit.cycleRepHold(id, -1),
+          onInc: () => fit.cycleRepHold(id, 1),
+        ),
+      ]),
+    );
+  }
+
   Widget _holdProgressRow(GymColors gc, String id) {
     final step = fit.holdStepFor(id);
     return Padding(
@@ -1743,7 +1792,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   Widget _progressRow(BuildContext context, GymColors gc, String id) {
-    final kind = fit.progressRule(id).kind;
     final on = fit.hasProgress(id);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1763,7 +1811,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               child: Text(t.progression, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
             ),
             const SizedBox(width: 12),
-            Text(progressKindName(kind), style: AppTheme.f(13, weight: FontWeight.w600, color: on ? gc.accent : gc.textSecondary)),
+            Flexible(
+              child: Text(progressRuleName(fit.progressRule(id)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(13, weight: FontWeight.w600, color: on ? gc.accent : gc.textSecondary)),
+            ),
             const SizedBox(width: 6),
             Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
           ],
