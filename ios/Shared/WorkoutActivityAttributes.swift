@@ -8,6 +8,7 @@ struct WorkoutActivityAttributes: ActivityAttributes {
     var detail: String
     var index: Int
     var total: Int
+    var done: [Bool]
     var restEnd: Date?
     var restLabel: String
     var paused: Bool

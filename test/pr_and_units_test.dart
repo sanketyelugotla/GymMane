@@ -302,6 +302,36 @@ void main() {
     await settle();
     expect(fit.session!.currentIndex, 0, reason: 'a short drag springs back');
 
+    // Over a set row, which used to delete the set instead.
+    final sets = fit.currentExercise!.sets.length;
+    final row = find.descendant(of: find.byType(SessionScreen), matching: find.text('1')).first;
+    await tester.ensureVisible(row);
+    await tester.fling(row, const Offset(-260, 0), 900);
+    await settle();
+    expect(fit.session!.currentIndex, 1);
+    expect(fit.session!.exercises[0].sets.length, sets);
+    fit.goToExercise(0);
+    await settle();
+
+    // The empty space under the last button answers too.
+    final page = tester.getRect(find.byType(SessionScreen));
+    await tester.flingFrom(Offset(page.right - 40, page.bottom - 8), const Offset(-260, 0), 900);
+    await settle();
+    expect(fit.session!.currentIndex, 1);
+    fit.goToExercise(0);
+    await settle();
+
+    // Adding mid-workout offers the whole library, not just suggestions.
+    showAddToSessionSheet(tester.element(find.byType(SessionScreen)));
+    await settle();
+    await tester.enterText(find.byType(TextField).last, 'rope climb');
+    await settle();
+    await tester.tap(find.text('Rope Climb'));
+    await settle();
+    expect(fit.inSession('rope-climb'), isTrue);
+    fit.goToExercise(0);
+    await settle();
+
     fit.toggleSessionLock();
     await tester.pump();
     await tester.fling(name(), const Offset(-260, 0), 900);

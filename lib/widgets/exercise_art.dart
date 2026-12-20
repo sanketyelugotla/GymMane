@@ -36,7 +36,7 @@ class ExerciseArtData {
   final Rect bounds;
 }
 
-const _cacheLimit = 32;
+const _cacheLimit = 200;
 final _cache = <String, ExerciseArtData>{};
 final _pending = <String, Future<ExerciseArtData>>{};
 

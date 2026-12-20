@@ -41,6 +41,7 @@ enum LiveWorkoutActivity {
       detail: args["detail"] as? String ?? "",
       index: args["index"] as? Int ?? 0,
       total: args["total"] as? Int ?? 0,
+      done: args["done"] as? [Bool] ?? [],
       restEnd: (args["restEnd"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) },
       restLabel: args["restLabel"] as? String ?? "",
       paused: args["paused"] as? Bool ?? false

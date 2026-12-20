@@ -71,7 +71,21 @@ class _KeyboardGuardState extends State<KeyboardGuard> {
               padding: media.padding.copyWith(bottom: media.viewPadding.bottom),
             )
           : media,
-      child: widget.child,
+      child: KeyboardOpen(open: !drop && _inset >= 60, child: widget.child),
     );
   }
+}
+
+/// Whether the keyboard is up, told once per change. Reading the inset itself
+/// rebuilds the reader on every frame of the keyboard sliding in.
+class KeyboardOpen extends InheritedWidget {
+  const KeyboardOpen({super.key, required this.open, required super.child});
+
+  final bool open;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<KeyboardOpen>()?.open ?? MediaQuery.viewInsetsOf(context).bottom >= 60;
+
+  @override
+  bool updateShouldNotify(KeyboardOpen old) => open != old.open;
 }

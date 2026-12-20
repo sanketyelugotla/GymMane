@@ -52,6 +52,25 @@ void main() {
     fit.persistNow();
   });
 
+  testWidgets('the keyboard sliding in never rebuilds the page', (tester) async {
+    await open(tester, 'exercises');
+    final rebuilt = <String>{};
+    debugOnRebuildDirtyWidget = (e, _) => rebuilt.add('${e.widget.runtimeType}');
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    addTearDown(tester.view.reset);
+
+    final dpr = tester.view.devicePixelRatio;
+    for (var inset = 20.0; inset <= 300; inset += 20) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset * dpr);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    debugOnRebuildDirtyWidget = null;
+
+    expect(rebuilt, contains('KeyboardGuard'));
+    expect(rebuilt, isNot(contains('AppBackground')), reason: 'the shell rebuilt');
+    expect(rebuilt, isNot(contains('ExercisesScreen')));
+  });
+
   testWidgets('the measurements screen repaints when a measure is logged', (tester) async {
     fit.measures.clear();
     fit.setUnits('kg');

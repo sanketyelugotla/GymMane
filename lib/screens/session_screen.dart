@@ -8,6 +8,7 @@ import '../widgets/body_map.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../catalog/exercise_catalog.dart' show kFilterEquipment;
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/live_session.dart';
@@ -66,12 +67,18 @@ class SessionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     if (fit.listLayout && !fit.isSessionComplete && fit.session != null) return _listScreen(context, gc);
-    return SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        clipBehavior: Clip.none,
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        child: fit.isSessionComplete ? _complete(context, gc) : _active(context, gc),
+    final s = fit.session;
+    // Outside the scroll view, so the empty space under a short exercise
+    // answers the swipe too.
+    return _ExerciseSwipe(
+      enabled: s != null && !s.complete && !(fit.sessionLocked && !s.manual) && s.exercises.length > 1,
+      child: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          child: fit.isSessionComplete ? _complete(context, gc) : _active(context, gc),
+        ),
       ),
     );
   }
@@ -118,9 +125,7 @@ class SessionScreen extends StatelessWidget {
     final loops = fit.demoLoop == 'short' ? 6 : null;
     final mode = ex == null ? '' : fit.modeOf(ex.id);
     final second = _secondAction(gc, ex, exIdx, mode, repsOnly);
-    return _ExerciseSwipe(
-      enabled: !locked && s.exercises.length > 1,
-      child: Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         s.manual ? _manualBar(context, gc, s) : _liveBar(gc, locked),
@@ -198,7 +203,9 @@ class SessionScreen extends StatelessWidget {
                   child: _setsHeader(gc, mode, repsOnly, ex != null && (fit.isEachSide(ex.id) || fit.isSidedReps(ex.id)), exId: ex?.id, locked: locked),
                 ),
                 for (int j = 0; j < (ex?.sets.length ?? 0); j++) ...[
-                  _swipeSet(context, gc, exIdx, j, ex!.sets[j], locked,
+                  // A row that can be swiped away would swallow the swipe
+                  // between exercises; its sheet (hold the row) still deletes.
+                  _swipeSet(context, gc, exIdx, j, ex!.sets[j], locked || s.exercises.length > 1,
                       _setRow(gc, exIdx, j, ex.sets[j], repsOnly, locked)),
                 ],
                 if (!repsOnly && mode.isEmpty && ex != null) _guard(locked, _plateRow(context, gc, ex)),
@@ -279,8 +286,7 @@ class SessionScreen extends StatelessWidget {
           ]),
         ),
       ],
-      ),
-    );
+      );
   }
 
   Widget _listScreen(BuildContext context, GymColors gc) {
@@ -3025,20 +3031,57 @@ class SessionScreen extends StatelessWidget {
 void showAddToSessionSheet(BuildContext context) {
   final gc = context.gc;
   final search = TextEditingController();
+  String? gear;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: gc.bgRaised,
     shape: sheetShape(gc),
     builder: (sheetCtx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetCtx).bottom),
       child: StatefulBuilder(
         builder: (sheetCtx, setSheet) {
           final q = search.text.trim();
-          final list = q.isEmpty ? fit.sessionSuggestions() : fit.trainSearchResults(q);
+          final found = q.isEmpty ? fit.pickableExercises : fit.trainSearchResults(q);
+          final gears = [
+            for (final g in kFilterEquipment)
+              if (g == gear || found.any((e) => e.equipment == g)) g,
+          ];
+          final list = gear == null ? found : found.where((e) => e.equipment == gear).toList();
+          final suggested = q.isEmpty && gear == null ? fit.sessionSuggestions() : const <Exercise>[];
+          Widget label(String text) => Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 10),
+                child: Text(text.toUpperCase(),
+                    style: AppTheme.f(11, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
+              );
+          Widget chip(String text, String? value) => Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Pill(
+                  label: text,
+                  bg: gear == value ? gc.ember : gc.bgRaised2,
+                  fg: gear == value ? gc.onEmber : gc.textSecondary,
+                  onTap: () => setSheet(() => gear = value),
+                  hPad: 12,
+                  vPad: 6,
+                  fontSize: 12,
+                ),
+              );
+          final top = <Widget>[
+            if (suggested.isNotEmpty) ...[
+              label(t.suggested),
+              for (final ex in suggested) _addRow(sheetCtx, gc, ex),
+              const SizedBox(height: 12),
+            ],
+            label(q.isEmpty ? t.exercises : t.results),
+            if (list.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Text(t.noMatches, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
+              ),
+          ];
           return SafeArea(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.of(sheetCtx).size.height * 0.82),
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.82),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3057,25 +3100,24 @@ void showAddToSessionSheet(BuildContext context) {
                           color: gc.bgRaised2,
                           onChanged: (_) => setSheet(() {}),
                         ),
-                        const SizedBox(height: 12),
-                        Text(q.isEmpty ? t.suggested.toUpperCase() : t.results.toUpperCase(),
-                            style: AppTheme.f(11,
-                                weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
                       ],
                     ),
                   ),
+                  if (gears.isNotEmpty)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(20, 12, 12, 2),
+                      child: Row(children: [
+                        chip(t.allExercisesShort, null),
+                        for (final g in gears) chip(t.equipment(g), g),
+                      ]),
+                    ),
                   Flexible(
-                    child: ListView(
+                    child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
                       shrinkWrap: true,
-                      children: [
-                        if (list.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 18),
-                            child: Text(t.noMatches, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
-                          ),
-                        for (final ex in list) _addRow(sheetCtx, gc, ex),
-                      ],
+                      itemCount: top.length + list.length,
+                      itemBuilder: (_, i) => i < top.length ? top[i] : _addRow(sheetCtx, gc, list[i - top.length]),
                     ),
                   ),
                   Padding(
@@ -3161,6 +3203,7 @@ void showSwapExerciseSheet(BuildContext context, int exIdx) {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
                       shrinkWrap: true,
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
                         if (alts.isNotEmpty) ...[
                           label(t.altsTitle),
@@ -3305,8 +3348,7 @@ class _SwipeScope extends InheritedWidget {
 
 // A sideways drag anywhere on the live session carries the exercise with the
 // finger; letting go past the threshold (or flicking) moves to the neighbour,
-// otherwise it springs back. Set rows keep their own swipe-to-delete: they sit
-// deeper in the tree, so the gesture arena hands them the drag first.
+// otherwise it springs back.
 class _ExerciseSwipe extends StatefulWidget {
   const _ExerciseSwipe({required this.enabled, required this.child});
 
@@ -3337,10 +3379,13 @@ class _ExerciseSwipeState extends State<_ExerciseSwipe> with SingleTickerProvide
 
   double get _width => MediaQuery.sizeOf(context).width;
 
+  // Forward is towards the start of the line, so it flips in right-to-left.
+  bool _forward(double dx) => (dx < 0) == (Directionality.of(context) == TextDirection.ltr);
+
   bool _hasNeighbour(double dx) {
     final s = fit.session;
     if (s == null || dx == 0) return false;
-    return dx < 0 ? s.currentIndex < s.exercises.length - 1 : s.currentIndex > 0;
+    return _forward(dx) ? s.currentIndex < s.exercises.length - 1 : s.currentIndex > 0;
   }
 
   void _start(DragStartDetails _) {
@@ -3364,7 +3409,7 @@ class _ExerciseSwipeState extends State<_ExerciseSwipe> with SingleTickerProvide
     final v = d.primaryVelocity ?? 0;
     final flick = v.abs() > _flick && v.sign == _raw.sign;
     if ((flick || _armed) && _hasNeighbour(_raw)) {
-      _commit(_raw < 0);
+      _commit(_raw);
     } else {
       _settle(v);
     }
@@ -3381,19 +3426,19 @@ class _ExerciseSwipeState extends State<_ExerciseSwipe> with SingleTickerProvide
     ));
   }
 
-  Future<void> _commit(bool next) async {
-    final w = _width;
+  Future<void> _commit(double dx) async {
+    final next = _forward(dx);
     _anim.value = _drag.value;
     try {
       await _anim
-          .animateTo(next ? -w : w, duration: const Duration(milliseconds: 170), curve: Curves.easeOutCubic)
+          .animateTo(dx.sign * _width, duration: const Duration(milliseconds: 130), curve: Curves.easeOutCubic)
           .orCancel;
     } on TickerCanceled {
       return; // caught again mid-flight; the new drag owns it now
     }
     if (!mounted || fit.session == null) return;
-    _target = fit.session!.currentIndex + (next ? 1 : -1);
     next ? fit.nextExercise() : fit.prevExercise();
+    _target = fit.session!.currentIndex;
     _anim.value = 0;
     WidgetsBinding.instance.addPostFrameCallback((_) => _target = null);
   }
@@ -3480,7 +3525,7 @@ class _ExerciseStageState extends State<_ExerciseStage> {
     final dir = _dir;
     final swiped = _swiped;
     return AnimatedSwitcher(
-      duration: Duration(milliseconds: swiped ? 340 : 520),
+      duration: Duration(milliseconds: swiped ? 240 : 320),
       switchInCurve: swiped ? Curves.easeOutCubic : const Interval(0.3, 1, curve: Curves.easeOutCubic),
       switchOutCurve: const Interval(0.55, 1, curve: Curves.easeInCubic),
       transitionBuilder: (child, animation) {
@@ -3492,6 +3537,7 @@ class _ExerciseStageState extends State<_ExerciseStage> {
           opacity: swiped && !incoming ? kAlwaysDismissedAnimation : animation,
           child: SlideTransition(
             position: Tween<Offset>(begin: from, end: Offset.zero).animate(animation),
+            textDirection: Directionality.of(context),
             child: ScaleTransition(
               scale: Tween<double>(begin: swiped ? 0.98 : 0.94, end: 1).animate(animation),
               child: child,

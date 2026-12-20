@@ -120,8 +120,10 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
 
   List<Exercise> trainSearchResults(String query) {
     if (query.trim().isEmpty) return const [];
-    return allExercises.where((e) => !isArchived(e.id)).where(exerciseSearch(query)).take(40).toList();
+    return allExercises.where((e) => !isArchived(e.id)).where(exerciseSearch(query)).toList();
   }
+
+  List<Exercise> get pickableExercises => _groupedByMuscle(allExercises.where((e) => !isArchived(e.id)).toList());
 
   static const _pickTarget = 6;
 
@@ -758,12 +760,26 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   bool isDayPartial(int i) {
     if (!isSessionDay(i)) return false;
     final day = dateForWeekday(i);
-    return routinesOn(day).length > 1 && pendingRoutinesOn(day).isNotEmpty;
+    return _planLeft(day);
+  }
+
+  /// Planned work still open on a day that was trained: a whole routine, or
+  /// exercises skipped from one. Counted rather than matched, so swaps are fine.
+  bool _planLeft(DateTime day) {
+    final plan = routinesOn(day);
+    if (plan.length > 1 && pendingRoutinesOn(day).isNotEmpty) return true;
+    final logged = _sessionsOnDay(_dayKey(day));
+    return plan.any((r) {
+      final of = logged.where((s) => s.routineId == r.id);
+      if (of.isEmpty) return false;
+      final did = {for (final s in of) for (final e in s.exercises) if (e.sets.isNotEmpty) e.id};
+      return did.isNotEmpty && did.length < r.exerciseIds.where((id) => exerciseById(id) != null).toSet().length;
+    });
   }
 
   bool get todayPlanDone {
     final now = todayDate();
-    return routinesOn(now).length > 1 ? pendingRoutinesOn(now).isEmpty : isDayDone(todayIndex);
+    return (routinesOn(now).length > 1 || isDayDone(todayIndex)) && !_planLeft(now);
   }
 
   Routine? get nextRoutineToday {
@@ -1829,14 +1845,30 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (to > from) to -= 1;
     to = to.clamp(0, s.exercises.length - 1);
     if (to == from) return;
-    final current = s.exercises[s.currentIndex];
-    if (from > 0) _unchain(s.exercises[from - 1]);
-    final moved = _unchain(s.exercises.removeAt(from));
-    s.exercises.insert(to, moved);
-    if (to > 0) _unchain(s.exercises[to - 1]);
-    s.currentIndex = s.exercises.indexOf(current);
+    _rearrange(() {
+      if (from > 0) _unchain(s.exercises[from - 1]);
+      final moved = _unchain(s.exercises.removeAt(from));
+      s.exercises.insert(to, moved);
+      if (to > 0) _unchain(s.exercises[to - 1]);
+    });
     _persist();
     notifyListeners();
+  }
+
+  /// Runs a change to the exercise order and keeps the current exercise and a
+  /// running hold on the exercise they belong to instead of on its old place.
+  void _rearrange(void Function() change) {
+    final s = session!;
+    _advanceTimer?.cancel();
+    SessionExercise? at(int i) => i >= 0 && i < s.exercises.length ? s.exercises[i] : null;
+    final current = at(s.currentIndex), held = at(holdEx), next = at(_heldEx);
+    change();
+    final i = current == null ? -1 : s.exercises.indexOf(current);
+    s.currentIndex = i >= 0 ? i : s.currentIndex.clamp(0, math.max(0, s.exercises.length - 1));
+    if (next != null) _heldEx = s.exercises.indexOf(next);
+    if (held == null) return;
+    holdEx = s.exercises.indexOf(held);
+    if (holdEx < 0) _clearHold();
   }
 
   void bumpSessionReps(int exIdx, int setIdx, int d) =>
@@ -1982,13 +2014,12 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   void removeSessionExercise(int exIdx) {
     final s = session!;
     if (exIdx < 0 || exIdx >= s.exercises.length) return;
-    s.exercises.removeAt(exIdx);
-    if (s.exercises.isEmpty) {
+    if (s.exercises.length == 1) {
       discardSession();
       return;
     }
+    _rearrange(() => s.exercises.removeAt(exIdx));
     _unchain(s.exercises.last);
-    s.currentIndex = s.currentIndex.clamp(0, s.exercises.length - 1);
     persistNow();
     notifyListeners();
   }
@@ -2014,8 +2045,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (s == null || ex == null || s.exercises.any((e) => e.id == id)) return;
     final chain = chainAt(s.currentIndex);
     final at = chain.isEmpty ? s.exercises.length : chain.last + 1;
-    s.exercises.insert(at, SessionExercise(ex.id, ex.name, ex.primary, _openingSets(id)));
-    _advanceTimer?.cancel();
+    _rearrange(() => s.exercises.insert(at, SessionExercise(ex.id, ex.name, ex.primary, _openingSets(id))));
     s.currentIndex = at;
     persistNow();
     notifyListeners();
@@ -2075,10 +2105,10 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (started) {
       from.sets.removeWhere((st) => !st.done);
       _unchain(from);
-      s.exercises.insert(exIdx + 1, next);
+      _rearrange(() => s.exercises.insert(exIdx + 1, next));
       s.currentIndex = exIdx + 1;
     } else {
-      s.exercises[exIdx] = next;
+      _rearrange(() => s.exercises[exIdx] = next);
       s.currentIndex = exIdx;
     }
     persistNow();
@@ -2109,6 +2139,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
 
   void nextExercise() {
     final s = session!;
+    _advanceTimer?.cancel();
     var next = s.currentIndex + 1;
     final chain = chainAt(s.currentIndex);
     if (chain.length > 1) {
@@ -2123,6 +2154,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
 
   void prevExercise() {
     final s = session!;
+    _advanceTimer?.cancel();
     s.currentIndex = math.max(s.currentIndex - 1, 0);
     _persist();
     notifyListeners();

@@ -75,6 +75,12 @@ void main() {
     }
   });
 
+  test('gym slang finds the equipment', () {
+    expect(_search('rod squat').map((e) => e.name), contains('Barbell Full Squat'));
+    expect(_search('rope').length, greaterThan(10));
+    expect(_search('ez bar curl').map((e) => e.name), contains('EZ-Bar Curl'));
+  });
+
   test('a half-typed name still narrows down to the exercise', () {
     expect(_search('lat pulld').map((e) => e.name), contains('Cable Pulldown'));
     expect(_search('db bench').map((e) => e.name), contains('Dumbbell Bench Press'));

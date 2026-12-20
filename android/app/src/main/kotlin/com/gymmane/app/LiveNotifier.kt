@@ -189,7 +189,7 @@ class LiveNotifier private constructor(
         val index = (a["index"] as? Number)?.toInt() ?: 0
         val total = (a["total"] as? Number)?.toInt() ?: 0
         val segments = (a["segments"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() } ?: emptyList()
-        val done = (a["done"] as? List<*>)?.map { it == true } ?: emptyList()
+        val doneSets = (a["doneSets"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
         val progress = (a["progress"] as? Number)?.toInt() ?: 0
         val chip = a["chip"] as? String
         if (restOver && endedRest != restEnd) {
@@ -200,7 +200,7 @@ class LiveNotifier private constructor(
         val actions = (a[if (restOver) "afterRest" else "actions"] as? List<*>)?.mapNotNull { it as? Map<*, *> } ?: emptyList()
         val accent = ctx.getColor(if (paused) R.color.live_pause else R.color.live_accent)
         val green = ctx.getColor(R.color.live_done)
-        val left = if (resting) ((restEnd - now + 999) / 1000).coerceAtLeast(0) else 0L
+        val idle = ctx.getColor(R.color.live_idle)
         val frozen = (a["elapsed"] as? Number)?.toLong() ?: 0L
 
         val open = PendingIntent.getActivity(
@@ -239,39 +239,49 @@ class LiveNotifier private constructor(
 
         if (Build.VERSION.SDK_INT >= 36) {
             val countdown = resting && !paused
-            val elapsed = if (paused || startedAt <= 0) frozen else ((now - startedAt) / 1000).coerceAtLeast(0)
             b.setContentTitle(name)
             b.setContentText(if (countdown && restLabel.isNotEmpty()) "$restLabel · $detail" else detail)
-            b.setShowWhen(false)
-            val (fill, ink) = when {
-                flash != null -> R.color.live_done to R.color.live_on_done
-                paused -> R.color.live_pause to R.color.live_on_pause
-                countdown -> R.color.live_accent to R.color.live_on_accent
-                else -> R.color.live_idle to R.color.live_ink
+            // The system draws the running clock: one we redraw ourselves stops
+            // whenever Android holds the app back.
+            val clockAt = if (countdown) restEnd else startedAt
+            val runs = !paused && clockAt > 0
+            b.setShowWhen(runs)
+            if (runs) b.setWhen(clockAt).setUsesChronometer(true).setChronometerCountDown(countdown)
+            if (flash != null) {
+                b.setLargeIcon(badge(ctx, flash, ctx.getColor(R.color.live_done), ctx.getColor(R.color.live_on_done)))
+            } else if (paused) {
+                b.setLargeIcon(badge(ctx, clock(frozen), ctx.getColor(R.color.live_pause), ctx.getColor(R.color.live_on_pause)))
             }
-            b.setLargeIcon(badge(ctx, flash ?: clock(if (countdown) left else elapsed), ctx.getColor(fill), ctx.getColor(ink)))
             val style = Notification.ProgressStyle()
-                .setStyledByProgress(true)
+                .setStyledByProgress(doneSets == null)
                 .setProgressTrackerIcon(Icon.createWithResource(ctx, R.drawable.ic_live_tracker))
             val segs = segments.withIndex().filter { it.value > 0 }
             if (segs.isNotEmpty()) {
                 style.setProgressSegments(segs.map {
-                    val finished = done.getOrElse(it.index) { false } && !paused
-                    Notification.ProgressStyle.Segment(it.value).setColor(if (finished) green else accent)
+                    val ticked = doneSets?.getOrNull(it.index)
+                    val color = when {
+                        ticked == null -> accent
+                        ticked >= it.value -> green
+                        ticked > 0 || it.index == index -> accent
+                        else -> idle
+                    }
+                    Notification.ProgressStyle.Segment(it.value).setColor(color)
                 })
                 style.setProgress(progress.coerceIn(0, segs.sumOf { it.value }))
             }
             b.setStyle(style)
             b.extras.putBoolean("android.requestPromotedOngoing", true)
-            val shortText = flash ?: if (countdown) clock(left) else chip
+            // Without a short text the chip shows the countdown itself.
+            val shortText = flash ?: if (countdown) null else chip
             if (shortText != null) b.setShortCriticalText(shortText)
         } else {
             val clockAt = if (resting) restEnd else startedAt
+            val filled = doneSets?.sum() ?: progress
             val shown = if (flash != null) "$flash · $detail" else detail
             b.setContentTitle(name).setContentText(shown)
             b.setStyle(Notification.DecoratedCustomViewStyle())
-            b.setCustomContentView(views(ctx, R.layout.live_small, name, shown, null, resting, paused, clockAt, segments, progress, accent))
-            b.setCustomBigContentView(views(ctx, R.layout.live_big, name, shown, next, resting, paused, clockAt, segments, progress, accent))
+            b.setCustomContentView(views(ctx, R.layout.live_small, name, shown, null, resting, paused, clockAt, segments, filled, accent))
+            b.setCustomBigContentView(views(ctx, R.layout.live_big, name, shown, next, resting, paused, clockAt, segments, filled, accent))
         }
 
         val n = b.build()
@@ -280,13 +290,6 @@ class LiveNotifier private constructor(
         armRestEnd(ctx, if (resting && !paused) restEnd else 0L)
 
         var wait = Long.MAX_VALUE
-        if (Build.VERSION.SDK_INT >= 36 && !paused) {
-            if (resting && left > 0) {
-                wait = ((restEnd - now) % 1000L).let { if (it <= 0L) 1000L else it } + 15L
-            } else if (!resting && startedAt > 0) {
-                wait = 1000L - (now - startedAt).mod(1000L) + 15L
-            }
-        }
         if (resting && !paused) wait = minOf(wait, restEnd - now + 15)
         if (flashUntil > now) wait = minOf(wait, flashUntil - now + 15)
         if (wait != Long.MAX_VALUE) main.postDelayed(tick, wait)

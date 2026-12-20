@@ -53,10 +53,10 @@ class LiveWorkout {
       } else {
         final st = ex.sets[pending];
         final load = st.sec != null || st.km != null || st.repsR != null
-            ? fit.loggedSetLabel(st.logged)
+            ? fit.loggedSetLabel(st.logged, id: ex.id)
             : fit.isRepsOnly(ex.id)
                 ? '${st.reps} ${t.repsCol.toLowerCase()}'
-                : '${st.reps} × ${fit.weightLabel(st.weight)}';
+                : '${st.reps} × ${fit.weightLabelFor(ex.id, st.weight)}';
         detail = '${t.liveSet(pending + 1, ex.sets.length)} · $load';
       }
     }
@@ -68,7 +68,7 @@ class LiveWorkout {
     final chip = ex == null || ex.sets.isEmpty
         ? null
         : '${pendingIdx < 0 ? ex.sets.length : pendingIdx + 1}/${ex.sets.length}';
-    final finished = [for (final e in s.exercises) e.sets.isNotEmpty && e.sets.every((st) => st.done)];
+    final done = doneSets(s);
     final flashing = _flashAt != null && DateTime.now().difference(_flashAt!) < const Duration(seconds: 2);
     List<(String, String)> actionsFor(bool resting) => [
           if (paused)
@@ -88,7 +88,7 @@ class LiveWorkout {
 
     final key = [
       name, detail, index, total, resting ? restEnd.millisecondsSinceEpoch : 0, paused, position,
-      actions.length, finished.join(), _flashes, paused ? fit.sessionElapsed : 0,
+      actions.length, done.join(','), _flashes, paused ? fit.sessionElapsed : 0,
     ].join('|');
     if (!_live.changed(key)) return;
 
@@ -99,6 +99,7 @@ class LiveWorkout {
           'detail': detail,
           'index': index,
           'total': total,
+          'done': [for (final (i, n) in done.indexed) n > 0 && n == s.exercises[i].sets.length],
           'restEnd': resting ? restEnd.millisecondsSinceEpoch : null,
           'restLabel': fit.session?.restSwitch == true ? t.switchSides : t.liveResting,
           'paused': paused,
@@ -122,7 +123,7 @@ class LiveWorkout {
       'index': index,
       'total': total,
       'segments': [for (final e in s.exercises) e.sets.length],
-      'done': finished,
+      'doneSets': done,
       'progress': position,
       'chip': paused ? '❚❚' : chip,
       'flash': flashing ? '+15 s' : null,
@@ -137,6 +138,12 @@ class LiveWorkout {
       ],
     });
   }
+
+  /// Ticked sets per exercise. `progress` is only where the user is now, and
+  /// skipped exercises sit before that point, so it can't say what is done.
+  @visibleForTesting
+  static List<int> doneSets(WorkoutSession s) =>
+      [for (final e in s.exercises) e.sets.where((st) => st.done).length];
 
   static ({int index, int position}) _where(WorkoutSession s) {
     final total = s.exercises.length;

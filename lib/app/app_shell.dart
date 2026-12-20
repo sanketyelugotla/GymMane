@@ -62,6 +62,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/rest_glow.dart';
 import '../widgets/steps_card.dart';
 import '../widgets/glass.dart';
+import '../widgets/keyboard_guard.dart';
 import '../widgets/health_cards.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/pr_popup.dart';
@@ -423,7 +424,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   }
 
   bool _snowing(BuildContext context) =>
-      fit.festive && fit.showNav && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) && MediaQuery.viewInsetsOf(context).bottom < 60;
+      fit.festive && fit.showNav && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) && !KeyboardOpen.of(context);
 
   Rect _snowBar(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -531,15 +532,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                           dim: fit.bgDim,
                         ),
                       ),
-                      Scaffold(
-                        backgroundColor: Colors.transparent,
-                        body: Padding(
-                          padding: EdgeInsetsDirectional.only(
-                              start: wide ? DesktopScope.sidebarWidth : 0,
-                              bottom: (MediaQuery.viewInsetsOf(context).bottom > 0
-                                      ? 0
-                                      : MediaQuery.viewPaddingOf(context).bottom) +
-                                  (parked ? _pillSpace : 0)),
+                      _PageFrame(
+                          start: wide ? DesktopScope.sidebarWidth : 0,
+                          bottom: parked ? _pillSpace : 0,
                           child: DesktopScope(
                             wide: wide,
                             child: NotificationListener<ScrollNotification>(
@@ -547,7 +542,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                               child: RepaintBoundary(child: _swipeTabs(_animatedScreen())),
                             ),
                           ),
-                        ),
                       ),
                     ]),
                   ),
@@ -576,8 +570,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     child: EdgeBlur(
                         top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (parked ? _pillSpace : 0)),
                   ),
-                if (!wide) Positioned.fill(child: IgnorePointer(child: SnowLayer(active: _snowing(context), bar: _snowBar(context), front: false))),
-                if (fit.showNav && !wide && MediaQuery.viewInsetsOf(context).bottom < 60) ...[
+                if (!wide) Positioned.fill(child: IgnorePointer(child: Builder(builder: (context) => SnowLayer(active: _snowing(context), bar: _snowBar(context), front: false)))),
+                if (fit.showNav && !wide)
+                  Positioned.fill(child: _WithoutKeyboard(child: Stack(children: [
                   Positioned(
                     left: 24,
                     right: 24,
@@ -586,7 +581,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                       child: Directionality(textDirection: TextDirection.ltr, child: _NavBar()),
                     ),
                   ),
-                  Positioned.fill(child: SnowSweeper(child: IgnorePointer(child: SnowLayer(active: _snowing(context), bar: _snowBar(context), front: true)))),
+                  Positioned.fill(child: SnowSweeper(child: IgnorePointer(child: Builder(builder: (context) => SnowLayer(active: _snowing(context), bar: _snowBar(context), front: true))))),
                   Positioned(
                     left: 24,
                     right: 24,
@@ -605,7 +600,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                       child: parked ? const _ParkedPill() : const SizedBox(width: double.infinity),
                     ),
                   ),
-                ],
+                  ]))),
                 if (fit.countdownUntil != null && fit.session != null)
                   Positioned.fill(
                     child: StartCountdown(key: ValueKey(fit.countdownUntil), until: fit.countdownUntil!),
@@ -926,6 +921,39 @@ class _CollapsedBar extends StatelessWidget {
       },
     );
   }
+}
+
+/// Holds the page. Its own widget so the keyboard and sheets opening rebuild
+/// this frame, never the page inside it.
+class _PageFrame extends StatelessWidget {
+  const _PageFrame({required this.start, required this.bottom, required this.child});
+
+  final double start;
+  final double bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        // Under a sheet the keyboard belongs to the sheet: resizing a page
+        // nobody sees costs a full layout on every frame.
+        resizeToAvoidBottomInset: ModalRoute.isCurrentOf(context) ?? true,
+        body: Padding(
+          padding: EdgeInsetsDirectional.only(
+              start: start,
+              bottom: bottom + (KeyboardOpen.of(context) ? 0 : MediaQuery.viewPaddingOf(context).bottom)),
+          child: child,
+        ),
+      );
+}
+
+class _WithoutKeyboard extends StatelessWidget {
+  const _WithoutKeyboard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => KeyboardOpen.of(context) ? const SizedBox.shrink() : child;
 }
 
 class _ParkedPill extends StatelessWidget {

@@ -136,6 +136,36 @@ void main() {
     return p + s.exercises[s.currentIndex].sets.indexWhere((st) => !st.done);
   }
 
+  test('the notification never counts a skipped exercise as done', () {
+    startAndLog();
+    fit.goToExercise(2);
+    fit.toggleSet(2, 0);
+
+    expect(LiveWorkout.doneSets(fit.session!).take(3), [1, 0, 1]);
+  });
+
+  test('removing an earlier exercise keeps you on the one you were doing', () {
+    startAndLog();
+    fit.goToExercise(2);
+    final here = fit.currentExercise!.id;
+
+    fit.removeSessionExercise(0);
+
+    expect(fit.currentExercise!.id, here);
+  });
+
+  test('moving exercises during a timed hold keeps the hold on its exercise', () {
+    startAndLog();
+    final held = fit.session!.exercises[1];
+    fit.startHold(1, 0);
+
+    fit.reorderSessionExercise(1, 0);
+    expect(fit.session!.exercises[fit.holdEx], same(held));
+
+    fit.removeSessionExercise(fit.holdEx);
+    expect(fit.holding, false, reason: 'its exercise is gone');
+  });
+
   test('a set ticked off from the notification while the app was killed counts', () {
     startAndLog();
     killAndReopen();

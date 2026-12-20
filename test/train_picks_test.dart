@@ -53,6 +53,9 @@ void main() {
       expect(suggested.every((e) => muscles.contains(e.primary)), true);
     }
 
+    // Rows are built as they scroll in, so give the page room for all of them.
+    tester.view.physicalSize = const Size(1200, 60000);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const GymManeApp());
     await tester.pumpAndSettle();
 

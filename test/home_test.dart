@@ -118,6 +118,23 @@ void main() {
       expect(fit.isDayPartial(fit.todayIndex), isFalse);
     });
 
+    test('skipping a planned exercise leaves the day unfinished', () {
+      final ids = fit.allExercises.take(2).map((e) => e.id).toList();
+      final a = fit.createRoutine('A');
+      fit.routines.firstWhere((r) => r.id == a).exerciseIds.addAll(ids);
+      fit.togglePlanDay(DateTime.now().weekday, a);
+      LoggedExercise did(String id) => LoggedExercise(id, 'X', 'chest', [LoggedSet(5, 60)]);
+      final at = DateTime.now().copyWith(hour: 12);
+
+      fit.sessions.add(LoggedSession(at, 600, [did(ids[0])], routineId: a));
+      expect(fit.isDayPartial(fit.todayIndex), isTrue);
+      expect(fit.todayPlanDone, isFalse);
+
+      fit.sessions.add(LoggedSession(at, 600, [did(ids[1])], routineId: a));
+      expect(fit.isDayPartial(fit.todayIndex), isFalse);
+      expect(fit.todayPlanDone, isTrue);
+    });
+
     test('un día con una sola rutina sigue igual que antes', () {
       final a = fit.createRoutine('A');
       fit.togglePlanDay(DateTime.now().weekday, a);

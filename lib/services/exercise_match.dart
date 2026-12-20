@@ -10,7 +10,7 @@ const _syn = {
   'tricep': 'triceps', 'tricepts': 'triceps',
   'db': 'dumbbell', 'bb': 'barbell', 'kb': 'kettlebell', 'bw': 'bodyweight',
   'dumbell': 'dumbbell', 'dumbells': 'dumbbell', 'dumbbells': 'dumbbell',
-  'barbells': 'barbell', 'cables': 'cable', 'machines': 'machine', 'bands': 'band',
+  'barbells': 'barbell', 'rod': 'barbell', 'rods': 'barbell', 'trx': 'suspension', 'cables': 'cable', 'machines': 'machine', 'bands': 'band',
   'ohp': 'overhead press',
   'pushup': 'push up', 'pushups': 'push up', 'pullup': 'pull up', 'pullups': 'pull up',
   'chinup': 'chin up', 'chinups': 'chin up', 'situp': 'sit up', 'situps': 'sit up',

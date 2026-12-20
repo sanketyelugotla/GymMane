@@ -32,7 +32,7 @@ struct WorkoutLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
-          ExerciseProgress(index: context.state.index, total: context.state.total)
+          ExerciseProgress(index: context.state.index, total: context.state.total, done: context.state.done)
             .padding(.horizontal, 4)
             .padding(.top, 2)
         }
@@ -70,7 +70,7 @@ struct LockScreenView: View {
         Spacer(minLength: 8)
         TrailingStatus(state: state, font: .system(size: 24, weight: .bold, design: .rounded))
       }
-      ExerciseProgress(index: state.index, total: state.total)
+      ExerciseProgress(index: state.index, total: state.total, done: state.done)
     }
     .padding(16)
   }
@@ -110,13 +110,14 @@ struct TrailingStatus: View {
 struct ExerciseProgress: View {
   let index: Int
   let total: Int
+  let done: [Bool]
 
   var body: some View {
     let count = max(total, 1)
     HStack(spacing: 4) {
       ForEach(0..<count, id: \.self) { i in
         Capsule()
-          .fill(i < index ? LiveColors.accent : (i == index ? LiveColors.accent.opacity(0.55) : LiveColors.track))
+          .fill(done.indices.contains(i) && done[i] ? LiveColors.accent : (i == index ? LiveColors.accent.opacity(0.55) : LiveColors.track))
           .frame(height: 5)
       }
     }

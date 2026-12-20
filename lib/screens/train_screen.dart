@@ -62,10 +62,16 @@ class _TrainScreenState extends State<TrainScreen> {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(20, 20, 20, review ? 112 : 12),
-                    child: review ? _review(context, gc) : _select(context, gc),
-                  ),
+                  child: review
+                      ? ListView(
+                          key: const PageStorageKey('train-review'),
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
+                          children: _review(context, gc),
+                        )
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                          child: _select(context, gc),
+                        ),
                 ),
                 if (review) ...[
                   const Positioned(left: 0, right: 0, bottom: 0, child: EdgeBlur(top: false, height: 112, sigma: 11, shade: 0.35)),
@@ -190,7 +196,7 @@ class _TrainScreenState extends State<TrainScreen> {
     );
   }
 
-  Widget _review(BuildContext context, GymColors gc) {
+  List<Widget> _review(BuildContext context, GymColors gc) {
     final searching = _q.trim().isNotEmpty;
 
     final all = searching ? fit.trainSearchResults(_q) : fit.reviewExercises();
@@ -211,9 +217,7 @@ class _TrainScreenState extends State<TrainScreen> {
     final rest = searching ? exercises : exercises.where((e) => !fit.pickSeed.contains(e.id)).toList();
     final others = rest.where((e) => !side(e)).toList();
     final secondary = rest.where(side).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return [
         Row(
           children: [
             GestureDetector(
@@ -294,8 +298,7 @@ class _TrainScreenState extends State<TrainScreen> {
             ],
           ],
         ],
-      ],
-    );
+    ];
   }
 
   Widget _sectionLabel(GymColors gc, String label) => Padding(
