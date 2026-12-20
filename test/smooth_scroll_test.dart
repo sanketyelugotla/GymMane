@@ -42,7 +42,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('snow waits while the page moves and goes on afterwards', (tester) async {
+  testWidgets('snow keeps falling while the page moves', (tester) async {
     await snowing(tester);
     for (var i = 0; i < 100; i++) {
       await tester.pump(const Duration(milliseconds: 16));
@@ -50,17 +50,11 @@ void main() {
     List<double> spots() => [for (final f in snow.flakes) f.y];
     expect(spots(), isNotEmpty);
     pageMoving.value = true;
-    await tester.pump(const Duration(milliseconds: 40));
-    final held = spots();
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(spots(), held);
-    pageMoving.value = false;
+    final before = spots();
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
-    expect(spots(), isNot(held));
+    expect(spots(), isNot(before));
     await tester.pumpWidget(const SizedBox());
   });
 

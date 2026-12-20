@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
-import 'glass.dart' show pageMoving;
-
 class FlakeSprites {
   FlakeSprites._();
 
@@ -591,16 +589,10 @@ class SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixi
       _ticker?.stop();
     } else if (!controller.lively) {
       _ticker?.stop();
-      _breathe();
+      _pause = Timer(_rest, () {
+        if (mounted && !controller.still && !_ticker!.isActive) _ticker!.start();
+      });
     }
-  }
-
-  void _breathe() {
-    _pause = Timer(_rest, () {
-      if (!mounted || controller.still || _ticker!.isActive) return;
-      if (pageMoving.value) return _breathe();
-      _ticker!.start();
-    });
   }
 
   @override
