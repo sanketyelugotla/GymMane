@@ -73,3 +73,6 @@ site/
 # OS junk
 Thumbs.db
 desktop.ini
+
+# Knowledge graph, rebuilt with: graphify update .
+graphify-out/

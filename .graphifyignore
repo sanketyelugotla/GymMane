@@ -1,0 +1,9 @@
+lib/l10n/app_localizations*.dart
+assets/
+docs/
+fastlane/
+*.md
+*.png
+*.webp
+*.jpg
+*.svg
