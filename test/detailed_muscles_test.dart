@@ -54,8 +54,8 @@ void main() {
     final source = kExercises.map((exercise) => exercise.id).toSet();
     final seeded = kDetailedDefaults.values.expand((targets) => targets).toSet();
     expect(source, hasLength(658));
-    expect(kDetailedDefaults, hasLength(419));
-    expect(seeded, hasLength(45));
+    expect(kDetailedDefaults, hasLength(553));
+    expect(seeded, hasLength(48));
     expect(DetailedTarget.byId, hasLength(154));
     expect(DetailedTarget.values, hasLength(154));
     expect(kDetailedDefaults.keys.every(source.contains), isTrue);
@@ -109,6 +109,27 @@ void main() {
       fit.detailedTargetsOf('leg-extension'),
       unorderedEquals([_lateralis, _medialis, 'muscle:vastus-intermedius', 'muscle:rectus-femoris']),
     );
+  });
+
+  test('added exercises are tagged except the ones with no clear main muscle', () {
+    final added = kExercises.map((e) => e.id).skipWhile((id) => id != 'ez-bar-curl');
+    expect(added, hasLength(143));
+    expect(
+      added.where((id) => fit.detailedTargetsOf(id).isEmpty),
+      unorderedEquals([
+        'power-snatch',
+        'hang-snatch',
+        'dumbbell-snatch',
+        'battle-rope-slams',
+        'battle-rope-circles',
+        'sandbag-carry',
+        'overhead-dumbbell-carry',
+        'kettlebell-overhead-carry',
+        'suspension-y-raise',
+      ]),
+    );
+    expect(fit.detailedTargetsOf('tibialis-raise'), ['muscle:tibialis-anterior']);
+    expect(fit.detailedTargetsOf('cable-external-rotation'), ['muscle:infraspinatus', 'muscle:teres-minor']);
   });
 
   test('spinal column tags retain exact IDs and explicitly tagged coverage', () {
