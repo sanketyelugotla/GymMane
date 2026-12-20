@@ -29,8 +29,8 @@ void main() {
   });
 
   test('almost every exercise ships an illustration', () {
-    final sinArte = kExercises.where((e) => e.art.isEmpty).map((e) => e.name).toList();
-    expect(sinArte.length, lessThan(kExercises.length ~/ 20),
+    final sinArte = kExercises.where((e) => e.art.isEmpty && !e.id.startsWith('jefit-')).map((e) => e.name).toList();
+    expect(sinArte.length, lessThan(658 ~/ 20),
         reason: 'demasiados ejercicios sin ilustración: $sinArte');
   });
 

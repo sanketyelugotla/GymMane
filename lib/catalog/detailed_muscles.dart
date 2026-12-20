@@ -1,4 +1,5 @@
 import '../l10n/l10n.dart';
+import 'jefit_exercises.dart';
 
 enum DetailedRegion {
   chest,
@@ -1327,4 +1328,5 @@ const kDetailedDefaults = <String, List<DetailedTarget>>{
   'band-triceps-pushdown': [DetailedTarget.tricepsBrachii],
   'band-leg-curl': [DetailedTarget.kneeFlexingHamstrings],
   'band-good-morning': [DetailedTarget.hipExtendingHamstrings, DetailedTarget.gluteusMaximus],
+  ...kJefitDetailedDefaults,
 };

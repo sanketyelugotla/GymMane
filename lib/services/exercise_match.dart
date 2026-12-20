@@ -1,5 +1,6 @@
 import '../catalog/exercise_aliases.dart';
 import '../catalog/exercise_catalog.dart' show kFilterMuscles;
+import '../catalog/jefit_names.dart';
 import '../models/exercise.dart';
 
 const _stop = {'the', 'a', 'an', 'with', 'on', 'to', 'and', 'or', 'in', 'for', 'v', 'var'};
@@ -70,6 +71,18 @@ bool _hasWords(List<String> query, String name) {
 
 String _fold(String raw) => nameTokens(raw).join(' ');
 
+List<String> _aliasesOf(Exercise e) => [...e.aliases, ...?kExerciseAliases[e.name], ...?kJefitAliases[e.id]];
+
+final Map<String, String> _jefitExact = {
+  for (final entry in kJefitAliases.entries)
+    for (final alias in entry.value) alias.toLowerCase(): entry.key,
+};
+
+final Map<String, String> _jefitIndex = {
+  for (final entry in kJefitAliases.entries)
+    for (final alias in entry.value) searchKey(alias): entry.key,
+};
+
 final Map<String, String> _aliasIndex = {
   for (final entry in kExerciseAliases.entries)
     for (final alias in entry.value) sortedKey(alias): entry.key,
@@ -95,13 +108,12 @@ ExerciseFilter exerciseSearch(String query) {
     if (e.aliases.any((a) => a.toLowerCase().contains(plain))) return true;
     if (key.isEmpty) return false;
     if (_keyOf(e.name).contains(key) || _keyOf(label).contains(key)) return true;
-    if (e.aliases.any((a) => _keyOf(a).contains(key))) return true;
-    if (kExerciseAliases[e.name]?.any((a) => _keyOf(a).contains(key)) ?? false) return true;
+    final aliases = _aliasesOf(e);
+    if (aliases.any((a) => _keyOf(a).contains(key))) return true;
     if (words.isEmpty) return false;
     return _hasWords(words, e.name) ||
         _hasWords(words, label) ||
-        e.aliases.any((a) => _hasWords(words, a)) ||
-        (kExerciseAliases[e.name]?.any((a) => _hasWords(words, a)) ?? false);
+        aliases.any((a) => _hasWords(words, a));
   };
 }
 
@@ -186,12 +198,26 @@ Exercise? _matchExact(String name, Iterable<Exercise> pool) {
   final key = searchKey(name);
   if (key.isEmpty) return null;
 
+  final exact = _jefitExact[name.trim().toLowerCase()];
+  if (exact != null) {
+    for (final e in pool) {
+      if (e.id == exact) return e;
+    }
+  }
+
   for (final e in pool) {
     if (_keyOf(e.name) == key) return e;
   }
 
   for (final e in pool) {
     if (e.aliases.any((a) => _keyOf(a) == key)) return e;
+  }
+
+  final jefit = _jefitIndex[key];
+  if (jefit != null) {
+    for (final e in pool) {
+      if (e.id == jefit) return e;
+    }
   }
 
   final alias = _aliasIndex[sortedKey(name)];

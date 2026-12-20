@@ -1,4 +1,5 @@
 import '../models/exercise.dart';
+import 'jefit_exercises.dart';
 
 const List<Exercise> kExercises = [
   Exercise(
@@ -10295,6 +10296,7 @@ const List<Exercise> kExercises = [
       'Drive through your whole foot and stand tall, squeezing your glutes.',
     ],
   ),
+  ...kJefitExercises,
 ];
 
 const List<ToolMeta> kToolMeta = [
@@ -10674,4 +10676,5 @@ const Map<String, String> kExerciseModes = {
   'freestanding-handstand': 'time',
   'tuck-human-flag': 'time',
   'human-flag-hold': 'time',
+  ...kJefitModes,
 };

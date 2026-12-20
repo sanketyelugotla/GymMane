@@ -38,6 +38,7 @@ existing memory instead of adding a duplicate. If the project's structure change
 | Live workout logic, sets, rest | `lib/state/workout_state.dart`, UI in `lib/screens/session_screen.dart` |
 | Picking muscles and exercises | `lib/screens/train_screen.dart`, `lib/state/library_state.dart` |
 | Exercise data / search aliases | `lib/catalog/exercise_catalog.dart` / `exercise_aliases.dart` |
+| Jefit exercises (`jefit-<n>`) / Jefit display names and aliases | `lib/catalog/jefit_exercises.dart` / `jefit_names.dart` |
 | Matching names from other apps | `lib/services/exercise_match.dart` |
 | Statistics, PRs | `lib/state/stats_state.dart`, `lib/models/pr.dart` |
 | Progression rules, 5/3/1, warm-up ramp | `lib/models/progression.dart`, `lib/state/workout_state.dart`, `lib/widgets/progression_sheet.dart` |
@@ -75,6 +76,9 @@ data with no error. Change the Dart payload and both native readers together.
   append (do not re-serialize the JSON), run `flutter gen-l10n`, and commit the generated files.
 - A new catalog exercise also needs its text in `catalog_es.dart`, `catalog_ru.dart` and
   `catalog_uk.dart`. Tests enforce it.
+  `jefit-` exercises are exempt: English only, some without a picture.
+- English names come from `jefit_names.dart` first, so renaming an exercise in `kExercises` alone
+  does not show. Only names come from Jefit: never copy its instructions or pictures.
 - Weights of one exercise use the `...For(id)` helpers (`weightLabelFor`, `toShownFor`, `fromShownFor`,
   `weightStepFor`): each exercise can have its own kg or lb. Check new upstream code for this on merges.
 - Keep AGP 8.11.1 and Kotlin 2.2.20 in `android/settings.gradle.kts` when merging upstream.

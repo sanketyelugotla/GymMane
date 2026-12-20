@@ -53,8 +53,8 @@ void main() {
   test('reviewed catalogue includes the nine approved scope extensions', () {
     final source = kExercises.map((exercise) => exercise.id).toSet();
     final seeded = kDetailedDefaults.values.expand((targets) => targets).toSet();
-    expect(source, hasLength(658));
-    expect(kDetailedDefaults, hasLength(553));
+    expect(source.where((id) => !id.startsWith('jefit-')), hasLength(658));
+    expect(kDetailedDefaults.keys.where((id) => !id.startsWith('jefit-')), hasLength(553));
     expect(seeded, hasLength(48));
     expect(DetailedTarget.byId, hasLength(154));
     expect(DetailedTarget.values, hasLength(154));
@@ -112,7 +112,7 @@ void main() {
   });
 
   test('added exercises are tagged except the ones with no clear main muscle', () {
-    final added = kExercises.map((e) => e.id).skipWhile((id) => id != 'ez-bar-curl');
+    final added = kExercises.map((e) => e.id).skipWhile((id) => id != 'ez-bar-curl').where((id) => !id.startsWith('jefit-'));
     expect(added, hasLength(143));
     expect(
       added.where((id) => fit.detailedTargetsOf(id).isEmpty),

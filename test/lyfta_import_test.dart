@@ -64,7 +64,7 @@ void main() {
       expect(match('Cable Standing Face Pull (with rope)'), 'Face Pull');
       expect(match('Barbell Feet Flat Bench Press (male)'), 'Barbell Bench Press');
       expect(match('Lever Pec Deck Fly'), 'Pec Deck');
-      expect(match('Close Grip Preacher Curl'), 'Barbell Preacher Curl');
+      expect(match('Close Grip Preacher Curl'), 'EZ-Bar Preacher Curl (Close Grip)');
     });
 
     test('su columna RIR/RPE se entiende en las dos escalas', () {
