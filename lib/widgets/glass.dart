@@ -11,6 +11,8 @@ bool fineEffects = false;
 
 final sheetRecede = ValueNotifier<double>(0);
 
+final pageMoving = ValueNotifier<bool>(false);
+
 final glassOpen = ValueNotifier<int>(0);
 final glassShown = ValueNotifier<int>(0);
 
@@ -282,6 +284,7 @@ class _EdgeBlurState extends State<EdgeBlur> {
   void initState() {
     super.initState();
     edgeBlurRaster.addListener(_rerender);
+    pageMoving.addListener(_rerender);
     if (_program != null || !ui.ImageFilter.isShaderFilterSupported) return;
     (_loading ??= ui.FragmentProgram.fromAsset('assets/shaders/edge_fade.frag')).then((p) {
       _program = p;
@@ -296,6 +299,7 @@ class _EdgeBlurState extends State<EdgeBlur> {
   @override
   void dispose() {
     edgeBlurRaster.removeListener(_rerender);
+    pageMoving.removeListener(_rerender);
     _dropShaders();
     super.dispose();
   }
@@ -339,7 +343,7 @@ class _EdgeBlurState extends State<EdgeBlur> {
         height: widget.height,
         child: Stack(
           children: [
-            if (!blurEffects)
+            if (!blurEffects || (pageMoving.value && !fineEffects))
               const SizedBox.shrink()
             else if (program != null)
               for (final f in _layers(program, edgeBlurRaster.value ?? MediaQuery.devicePixelRatioOf(context)))
@@ -409,19 +413,29 @@ class GlassSurface extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: pageMoving,
+        child: child,
+        builder: (context, moving, child) => _surface(context, moving && !fineEffects, child!),
+      );
+
+  Widget _surface(BuildContext context, bool moving, Widget child) {
     final gc = context.gc;
     final dark = gc.bg.computeLuminance() < 0.5;
     final shape = BorderRadius.circular(radius);
     return ClipRRect(
       borderRadius: shape,
       child: BackdropFilter.grouped(
-        enabled: blurEffects,
+        enabled: blurEffects && !moving,
         filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: shape,
-            color: blurEffects ? tint ?? gc.bgRaised.withValues(alpha: dark ? 0.66 : 0.74) : gc.bgRaised,
+            color: !blurEffects
+                ? gc.bgRaised
+                : moving
+                    ? (tint ?? gc.bgRaised).withValues(alpha: 0.93)
+                    : tint ?? gc.bgRaised.withValues(alpha: dark ? 0.66 : 0.74),
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(

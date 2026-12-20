@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -192,6 +193,8 @@ class _FairyLightsState extends State<FairyLights> with SingleTickerProviderStat
   static Future<void>? _loading;
 
   late final Ticker _ticker = createTicker(_tick);
+  Timer? _pause;
+  Duration _lively = Duration.zero;
   _Rope? _rope;
   Duration _last = Duration.zero;
   double _t = 0;
@@ -230,13 +233,15 @@ class _FairyLightsState extends State<FairyLights> with SingleTickerProviderStat
   }
 
   void _wake() {
+    _pause?.cancel();
     if (!_ticker.isActive) {
       _last = Duration.zero;
       _ticker.start();
     }
   }
 
-  void _tick(Duration now) {
+  void _tick(Duration _) {
+    final now = SchedulerBinding.instance.currentFrameTimeStamp;
     final dt = _last == Duration.zero ? 1 / 60 : ((now - _last).inMicroseconds / 1e6).clamp(0.0, 1 / 30);
     _last = now;
     _t += dt;
@@ -245,11 +250,20 @@ class _FairyLightsState extends State<FairyLights> with SingleTickerProviderStat
     rope.step(dt / 2);
     rope.step(dt / 2);
     setState(() {});
-    if (_still && rope.energy < 0.0004 && _finger == null) _ticker.stop();
+    if (_still && rope.energy < 0.0004 && _finger == null) {
+      _ticker.stop();
+      return;
+    }
+    if (_still || _finger != null || now < _lively) return;
+    _ticker.stop();
+    _pause = Timer(const Duration(milliseconds: 30), () {
+      if (mounted && !_ticker.isActive) _ticker.start();
+    });
   }
 
   @override
   void dispose() {
+    _pause?.cancel();
     _ticker.dispose();
     super.dispose();
   }
@@ -261,6 +275,7 @@ class _FairyLightsState extends State<FairyLights> with SingleTickerProviderStat
     if (rope == null || last == null) return;
     final delta = p - last;
     rope.push(p, delta);
+    _lively = SchedulerBinding.instance.currentFrameTimeStamp + const Duration(seconds: 2);
     if (rope.hit(p, delta)) {
       final now = DateTime.now().millisecondsSinceEpoch;
       if (now - _buzz > 90) {

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -130,6 +131,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.addListener(_queueCelebration);
     fit.addListener(_offerIncoming);
     fit.addListener(_restOver);
+    pageMoving.value = false;
     fit.addListener(_newPr);
     _queueCelebration();
     IncomingShare.listen(_receive);
@@ -304,7 +306,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     if (off) fit.setPerfLevel('lite');
   }
 
+  Timer? _settle;
+
+  String _shownRoute = fit.route;
+
+  void _moved([int ms = 160]) {
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) return;
+    pageMoving.value = true;
+    _settle?.cancel();
+    _settle = Timer(Duration(milliseconds: ms), () => pageMoving.value = false);
+  }
+
   bool _onScroll(ScrollNotification n) {
+    if (n is ScrollUpdateNotification && n.metrics.axis == Axis.vertical) _moved();
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
     final y = n.metrics.pixels;
     final next = y > 44 ? true : (y < 16 ? false : _collapsed);
@@ -316,6 +330,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   }
 
   void _fitChanged() {
+    if (fit.route != _shownRoute) {
+      _shownRoute = fit.route;
+      _moved(420);
+    }
     if (_snap.allowSnapshotting) _changedUnder = true;
     _syncSnap();
     if (_blurred != null) {
@@ -408,6 +426,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   void dispose() {
     fit.removeListener(_newPr);
     sheetRecede.removeListener(_syncBlurSnap);
+    _settle?.cancel();
     _blurAgain?.cancel();
     _snapLater?.cancel();
     _blurred?.dispose();

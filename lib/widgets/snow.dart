@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import 'glass.dart' show pageMoving;
+
 class FlakeSprites {
   FlakeSprites._();
 
@@ -223,6 +225,8 @@ class SnowController extends ChangeNotifier {
   double _waveDir = 1;
 
   bool get shaking => _wave >= 0;
+
+  bool get lively => shaking || flakes.where((f) => f.loose).length > 8;
 
   void shake(double dir) {
     if (still || _wave >= 0) return;
@@ -505,6 +509,8 @@ class SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixi
     _shakes.invokeMethod<bool>(on ? 'start' : 'stop').catchError((_) => false);
   }
   Ticker? _ticker;
+  static const _rest = Duration(milliseconds: 30);
+  Timer? _pause;
   Duration _last = Duration.zero;
   bool _driver = false;
   final _clock = Stopwatch()..start();
@@ -548,20 +554,23 @@ class SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixi
     _listen(controller.falling && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused);
     final ticker = _ticker!;
     if (controller.still) {
+      _pause?.cancel();
       if (ticker.isActive) ticker.stop();
       controller.rest();
       return;
     }
     final want = widget.active || !controller.idle;
     if (want && ticker.isActive && !ticker.muted && (force || _clock.elapsedMilliseconds - _beat > 500)) ticker.stop();
-    if (want && !ticker.isActive) {
+    if (want && !ticker.isActive && (force || !(_pause?.isActive ?? false))) {
+      _pause?.cancel();
       _last = Duration.zero;
       _beat = _clock.elapsedMilliseconds;
       ticker.start();
     }
   }
 
-  void _onTick(Duration now) {
+  void _onTick(Duration _) {
+    final now = SchedulerBinding.instance.currentFrameTimeStamp;
     var dt = _last == Duration.zero ? 0.016 : (now - _last).inMicroseconds / 1e6;
     if (dt <= 0 || dt > 0.25) dt = 0.016;
     _last = now;
@@ -578,13 +587,27 @@ class SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixi
       controller.failures++;
       controller.flakes.clear();
     }
-    if (!widget.active && controller.idle) _ticker?.stop();
+    if (!widget.active && controller.idle) {
+      _ticker?.stop();
+    } else if (!controller.lively) {
+      _ticker?.stop();
+      _breathe();
+    }
+  }
+
+  void _breathe() {
+    _pause = Timer(_rest, () {
+      if (!mounted || controller.still || _ticker!.isActive) return;
+      if (pageMoving.value) return _breathe();
+      _ticker!.start();
+    });
   }
 
   @override
   void dispose() {
     _listen(false);
     _watch?.cancel();
+    _pause?.cancel();
     if (_driver) WidgetsBinding.instance.removeObserver(this);
     _ticker?.dispose();
     super.dispose();
